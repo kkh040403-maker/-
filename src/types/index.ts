@@ -37,6 +37,36 @@ export interface VideoItem {
   isSample?: boolean;
 }
 
+export interface PlanningItem {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  pdfUrl: string;
+  thumbnailUrl?: string;
+  creationDate: string;
+  pageCount?: string;
+  documentFormat?: string;
+  role?: string;
+  fileName?: string;
+  archiveCode?: string;
+  isFeatured?: boolean;
+  order?: number;
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  isSample?: boolean;
+}
+
+export interface CustomCategories {
+  photo: string[];
+  video: string[];
+  planning: string[];
+  updatedAt?: string;
+}
+
+export type CategorySection = 'photo' | 'video' | 'planning';
+
 export interface ProfileData {
   name: string;
   title: string;
@@ -59,5 +89,5 @@ export interface ProfileData {
   updatedAt?: string;
 }
 
-export type PageTab = 'HOME' | 'PHOTO' | 'VIDEO' | 'ABOUT' | 'ADMIN';
+export type PageTab = 'HOME' | 'PHOTO' | 'VIDEO' | 'PLANNING' | 'ABOUT' | 'ADMIN';
 export type Language = 'ko' | 'en';

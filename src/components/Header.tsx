@@ -20,11 +20,12 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
 
-  // 4 primary public navigation tabs
+  // 5 primary public navigation tabs
   const navItems: { tab: PageTab; label: string }[] = [
     { tab: 'HOME', label: t.nav.home },
     { tab: 'PHOTO', label: t.nav.photo },
     { tab: 'VIDEO', label: t.nav.video },
+    { tab: 'PLANNING', label: t.nav.planning },
     { tab: 'ABOUT', label: t.nav.about },
   ];
 

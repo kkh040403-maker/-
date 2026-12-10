@@ -68,6 +68,33 @@ service cloud.firestore {
              (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
     }
 
+    function isValidPlanning(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 100 &&
+             data.pdfUrl is string && data.pdfUrl.size() > 0 && data.pdfUrl.size() <= 1000000 &&
+             data.creationDate is string && data.creationDate.size() > 0 && data.creationDate.size() <= 50 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+             (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000000)) &&
+             (!('pageCount' in data) || (data.pageCount is string && data.pageCount.size() <= 50)) &&
+             (!('documentFormat' in data) || (data.documentFormat is string && data.documentFormat.size() <= 80)) &&
+             (!('role' in data) || (data.role is string && data.role.size() <= 120)) &&
+             (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 255)) &&
+             (!('archiveCode' in data) || (data.archiveCode is string && data.archiveCode.size() <= 50)) &&
+             (!('isFeatured' in data) || (data.isFeatured is bool)) &&
+             (!('isSample' in data) || (data.isSample is bool)) &&
+             (!('order' in data) || (data.order is number)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
+    function isValidCategories(data) {
+      return (!('photo' in data) || (data.photo is list && data.photo.size() <= 50)) &&
+             (!('video' in data) || (data.video is list && data.video.size() <= 50)) &&
+             (!('planning' in data) || (data.planning is list && data.planning.size() <= 50)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
     function isValidProfile(data) {
       return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
              data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
@@ -95,11 +122,24 @@ service cloud.firestore {
       allow delete: if isValidId(videoId);
     }
 
-    // Profile & Settings
-    match /settings/{settingId} {
+    // Planning / PDF documents collection
+    match /plannings/{planningId} {
       allow read: if true;
-      allow create, update: if isValidId(settingId) && isValidProfile(incoming());
-      allow delete: if isValidId(settingId);
+      allow create, update: if isValidId(planningId) && isValidPlanning(incoming());
+      allow delete: if isValidId(planningId);
+    }
+
+    // Profile & Settings
+    match /settings/profile {
+      allow read: if true;
+      allow create, update: if isValidProfile(incoming());
+      allow delete: if true;
+    }
+
+    match /settings/categories {
+      allow read: if true;
+      allow create, update: if isValidCategories(incoming());
+      allow delete: if true;
     }
 
     // Admin records

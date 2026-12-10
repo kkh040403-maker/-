@@ -45,6 +45,41 @@
       },
       "required": ["title", "category", "videoUrl", "thumbnailUrl", "creationDate"]
     },
+    "Planning": {
+      "title": "Planning & Document Work",
+      "description": "Represents a PDF script, scenario, artist note, treatment, or project proposal in the archive.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200, "description": "Title of the planning document" },
+        "description": { "type": "string", "maxLength": 5000, "description": "Synopsis or artist statement summary" },
+        "category": { "type": "string", "maxLength": 100, "description": "Category such as Scenario, Artist Note, Proposal, Treatment" },
+        "pdfUrl": { "type": "string", "maxLength": 1000000, "description": "PDF file URL or encoded document URL" },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000000, "description": "Optional cover image URL" },
+        "creationDate": { "type": "string", "maxLength": 50, "description": "Date or year created" },
+        "pageCount": { "type": "string", "maxLength": 50, "description": "Page count e.g. 12 Pages" },
+        "documentFormat": { "type": "string", "maxLength": 80, "description": "Document format label" },
+        "role": { "type": "string", "maxLength": 120, "description": "Creator role or credit" },
+        "fileName": { "type": "string", "maxLength": 255, "description": "Original PDF filename" },
+        "archiveCode": { "type": "string", "maxLength": 50, "description": "Catalog archive code" },
+        "isFeatured": { "type": "boolean", "description": "Whether featured on home" },
+        "order": { "type": "number", "description": "Display order index" },
+        "createdBy": { "type": "string", "maxLength": 128, "description": "Admin UID who created the record" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp of last update" }
+      },
+      "required": ["title", "category", "pdfUrl", "creationDate"]
+    },
+    "CategorySettings": {
+      "title": "Custom Categories",
+      "description": "Persisted user-created categories for Photo, Video, and Planning sections.",
+      "type": "object",
+      "properties": {
+        "photo": { "type": "array", "items": { "type": "string" } },
+        "video": { "type": "array", "items": { "type": "string" } },
+        "planning": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
     "Profile": {
       "title": "Archivist Profile",
       "description": "About section profile info, skills, tools, and contact info.",
@@ -82,9 +117,17 @@
       "schema": "Video",
       "description": "Collection of all video works in the portfolio archive."
     },
+    "/plannings/{planningId}": {
+      "schema": "Planning",
+      "description": "Collection of all planning documents, scenarios, and artist notes in PDF format."
+    },
     "/settings/profile": {
       "schema": "Profile",
       "description": "Singleton configuration for the About profile and contact information."
+    },
+    "/settings/categories": {
+      "schema": "CategorySettings",
+      "description": "Singleton configuration storing custom category lists across archive sections."
     },
     "/admins/{adminId}": {
       "schema": "Admin",

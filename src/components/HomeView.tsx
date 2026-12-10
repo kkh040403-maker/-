@@ -1,23 +1,27 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { PhotoItem, VideoItem, PageTab } from '../types';
+import { PhotoItem, VideoItem, PlanningItem, PageTab } from '../types';
 import { useLanguage, getCategoryLabel } from '../lib/i18n';
-import { ArrowRight, Play, Eye, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Play, Eye, Volume2, VolumeX, FileText, BookOpen } from 'lucide-react';
 
 interface HomeViewProps {
   photos: PhotoItem[];
   videos: VideoItem[];
+  plannings: PlanningItem[];
   onSelectTab: (tab: PageTab) => void;
   onSelectPhoto: (photo: PhotoItem) => void;
   onSelectVideo: (video: VideoItem) => void;
+  onSelectPlanning: (planning: PlanningItem) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   photos,
   videos,
+  plannings,
   onSelectTab,
   onSelectPhoto,
   onSelectVideo,
+  onSelectPlanning,
 }) => {
   const [videoMuted, setVideoMuted] = useState(true);
   const { language, t } = useLanguage();
@@ -26,9 +30,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const featuredVideo = videos.find((v) => v.isFeatured) || videos[0];
   const featuredPhoto = photos.find((p) => p.isFeatured) || photos[0];
 
-  // Recent highlights: top 4 photos and top 2 videos
+  // Recent highlights: top 4 photos, top 2 videos, top 3 plannings
   const recentPhotos = photos.slice(0, 4);
   const recentVideos = videos.slice(0, 2);
+  const recentPlannings = plannings.slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#101010] text-[#fafafa]">
@@ -50,20 +55,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:justify-end">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-span-4 lg:justify-end">
               <button
                 onClick={() => onSelectTab('PHOTO')}
-                className="group flex items-center justify-center gap-2.5 border border-[#333333] bg-[#181818] px-6 py-3.5 text-xs font-semibold text-white transition-all hover:border-white hover:bg-white hover:text-black"
+                className="group flex items-center justify-center gap-2 border border-[#333333] bg-[#181818] px-5 py-3.5 text-xs font-semibold text-white transition-all hover:border-white hover:bg-white hover:text-black"
               >
                 <span>{t.home.explorePhoto}</span>
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 onClick={() => onSelectTab('VIDEO')}
-                className="group flex items-center justify-center gap-2.5 border border-[#222222] bg-transparent px-6 py-3.5 text-xs font-semibold text-[#aaaaaa] transition-all hover:border-[#666666] hover:text-white"
+                className="group flex items-center justify-center gap-2 border border-[#222222] bg-transparent px-5 py-3.5 text-xs font-semibold text-[#aaaaaa] transition-all hover:border-[#666666] hover:text-white"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{t.home.watchCinema}</span>
+              </button>
+              <button
+                onClick={() => onSelectTab('PLANNING')}
+                className="group flex items-center justify-center gap-2 border border-[#222222] bg-transparent px-5 py-3.5 text-xs font-semibold text-[#aaaaaa] transition-all hover:border-[#666666] hover:text-white"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>{t.home.explorePlanning}</span>
               </button>
             </div>
           </div>
@@ -148,29 +160,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           {/* Quick Technical Matrix Bar - Clean Unified Typography */}
-          <div className="mt-8 grid grid-cols-2 gap-4 border border-[#1f1f1f] bg-[#141414] p-6 text-xs text-[#888888] sm:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-4 border border-[#1f1f1f] bg-[#141414] p-6 text-xs text-[#888888] sm:grid-cols-3 lg:grid-cols-5">
             <div>
               <span className="text-[#666666] block text-[11px] font-medium uppercase tracking-wider">{t.home.totalArchive}</span>
               <div className="mt-1.5 flex items-baseline gap-1 text-white font-bold text-base tracking-tight">
-                {(photos.length + videos.length).toString().padStart(2, '0')}
+                {(photos.length + videos.length + plannings.length).toString().padStart(2, '0')}
                 <span className="text-xs font-normal text-[#999999]">{t.home.works}</span>
               </div>
             </div>
-            <div>
-              <span className="text-[#666666] block text-[11px] font-medium uppercase tracking-wider">{t.home.stillPhotography}</span>
+            <button
+              type="button"
+              onClick={() => onSelectTab('PHOTO')}
+              className="text-left group focus:outline-none"
+            >
+              <span className="text-[#666666] group-hover:text-[#aaaaaa] transition-colors block text-[11px] font-medium uppercase tracking-wider">{t.home.stillPhotography}</span>
               <div className="mt-1.5 flex items-baseline gap-1 text-white font-bold text-base tracking-tight">
                 {photos.length.toString().padStart(2, '0')}
                 <span className="text-xs font-normal text-[#999999]">{t.home.frames}</span>
               </div>
-            </div>
-            <div>
-              <span className="text-[#666666] block text-[11px] font-medium uppercase tracking-wider">{t.home.cinematography}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectTab('VIDEO')}
+              className="text-left group focus:outline-none"
+            >
+              <span className="text-[#666666] group-hover:text-[#aaaaaa] transition-colors block text-[11px] font-medium uppercase tracking-wider">{t.home.cinematography}</span>
               <div className="mt-1.5 flex items-baseline gap-1 text-white font-bold text-base tracking-tight">
                 {videos.length.toString().padStart(2, '0')}
                 <span className="text-xs font-normal text-[#999999]">{t.home.films}</span>
               </div>
-            </div>
-            <div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectTab('PLANNING')}
+              className="text-left group focus:outline-none"
+            >
+              <span className="text-[#666666] group-hover:text-[#aaaaaa] transition-colors block text-[11px] font-medium uppercase tracking-wider">{t.home.planningWorks}</span>
+              <div className="mt-1.5 flex items-baseline gap-1 text-white font-bold text-base tracking-tight">
+                {plannings.length.toString().padStart(2, '0')}
+                <span className="text-xs font-normal text-[#999999]">{t.home.docs}</span>
+              </div>
+            </button>
+            <div className="col-span-2 sm:col-span-1">
               <span className="text-[#666666] block text-[11px] font-medium uppercase tracking-wider">{t.home.monochrome}</span>
               <div className="mt-1.5 text-white font-bold text-base tracking-tight">
                 4K UHD / RAW
@@ -275,7 +306,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* Recent Videos Showcase */}
-      <section className="px-6 py-20 lg:px-12">
+      <section className="px-6 py-20 lg:px-12 border-b border-[#1c1c1c]">
         <div className="mx-auto max-w-7xl">
           <div className="flex items-end justify-between">
             <div>
@@ -367,6 +398,99 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </motion.div>
             ))}
           </motion.div>
+        </div>
+      </section>
+
+      {/* Recent Planning & Notes Showcase */}
+      <section className="px-6 py-20 lg:px-12">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="text-xs font-medium text-[#777777] tracking-wider">
+                {t.home.recentPlanningTitle}
+              </div>
+              <h2 className="mt-2 text-2xl font-bold font-heading tracking-tight text-white lg:text-3xl">
+                {t.home.recentPlanningHeading}
+              </h2>
+            </div>
+            <button
+              onClick={() => onSelectTab('PLANNING')}
+              className="hidden sm:flex items-center gap-2 text-xs font-medium text-[#888888] hover:text-white transition-colors"
+            >
+              <span>{t.home.viewAllPlanning} ({plannings.length})</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {recentPlannings.length > 0 ? (
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {recentPlannings.map((docItem) => (
+                <div
+                  key={docItem.id}
+                  onClick={() => onSelectPlanning(docItem)}
+                  className="group flex flex-col justify-between cursor-pointer rounded-xs border border-[#202020] bg-[#141414] p-6 transition-all hover:-translate-y-1 hover:border-[#444444]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-medium text-[#666666]">
+                      <span className="inline-flex items-center gap-1.5 text-[#aaaaaa]">
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>{docItem.archiveCode || 'PLAN-D'}</span>
+                      </span>
+                      <span className="rounded bg-[#1c1c1c] px-2 py-0.5 text-[#999999]">
+                        {getCategoryLabel(docItem.category, language)}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 text-base font-bold text-[#f0f0f0] group-hover:text-white transition-colors">
+                      {docItem.title}
+                    </h3>
+
+                    {docItem.description && (
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#888888]">
+                        {docItem.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-6 flex items-center justify-between border-t border-[#1f1f1f] pt-3 text-[11px] text-[#555555]">
+                    <span>{docItem.creationDate}{docItem.pageCount ? ` • ${docItem.pageCount}` : ''}</span>
+                    <span className="flex items-center gap-1.5 text-[#cccccc] font-medium group-hover:text-white">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>{t.home.readPdf}</span>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              onClick={() => onSelectTab('PLANNING')}
+              className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer rounded-xs border border-dashed border-[#242424] bg-[#131313] p-6 transition-colors hover:border-[#444444]"
+            >
+              <div className="flex items-center gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xs border border-[#2a2a2a] bg-[#181818] text-[#888888]">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <p className="text-xs leading-relaxed text-[#888888]">
+                  {t.home.emptyPlanningHome}
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-white">
+                <span>{t.home.viewAllPlanning}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          )}
+
+          <div className="mt-8 text-center sm:hidden">
+            <button
+              onClick={() => onSelectTab('PLANNING')}
+              className="inline-flex items-center gap-2 border border-[#333333] px-6 py-3 text-xs font-medium text-[#cccccc]"
+            >
+              <span>{t.home.viewAllPlanning}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </section>
     </div>

@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PageTab, PhotoItem, VideoItem } from './types';
+import { PageTab, PhotoItem, VideoItem, PlanningItem } from './types';
 import { useArchiveStore } from './lib/store';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { PhotoView } from './components/PhotoView';
 import { VideoView } from './components/VideoView';
+import { PlanningView } from './components/PlanningView';
 import { AboutView } from './components/AboutView';
 import { AdminView } from './components/AdminView';
 import { PhotoModal } from './components/PhotoModal';
 import { VideoModal } from './components/VideoModal';
+import { PlanningModal } from './components/PlanningModal';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<PageTab>('HOME');
@@ -20,6 +22,8 @@ export default function App() {
     isAdmin,
     photos,
     videos,
+    plannings,
+    customCategories,
     profile,
     loading,
     syncStatus,
@@ -32,13 +36,19 @@ export default function App() {
     addVideo,
     updateVideo,
     deleteVideo,
+    addPlanning,
+    updatePlanning,
+    deletePlanning,
+    addCustomCategory,
+    removeCustomCategory,
     updateProfile,
     resetToSampleData,
   } = useArchiveStore();
 
-  // Active Lightbox / Theater Modals
+  // Active Lightbox / Theater / Document Modals
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoItem | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+  const [selectedPlanning, setSelectedPlanning] = useState<PlanningItem | null>(null);
 
   // Photo Navigation in Modal
   const activePhotoIndex = selectedPhoto
@@ -78,12 +88,31 @@ export default function App() {
     }
   };
 
+  // Planning Navigation in Modal
+  const activePlanningIndex = selectedPlanning
+    ? plannings.findIndex((p) => p.id === selectedPlanning.id)
+    : -1;
+  const hasPrevPlanning = activePlanningIndex > 0;
+  const hasNextPlanning = activePlanningIndex !== -1 && activePlanningIndex < plannings.length - 1;
+
+  const handlePrevPlanning = () => {
+    if (hasPrevPlanning) {
+      setSelectedPlanning(plannings[activePlanningIndex - 1]);
+    }
+  };
+
+  const handleNextPlanning = () => {
+    if (hasNextPlanning) {
+      setSelectedPlanning(plannings[activePlanningIndex + 1]);
+    }
+  };
+
   const handleSelectTab = (tab: PageTab) => {
     setCurrentTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const totalWorks = photos.length + videos.length;
+  const totalWorks = photos.length + videos.length + plannings.length;
 
   return (
     <div className="min-h-screen bg-[#101010] text-[#FAFAFA] flex flex-col font-sans selection:bg-[#333333] selection:text-white">
@@ -111,9 +140,11 @@ export default function App() {
               <HomeView
                 photos={photos}
                 videos={videos}
+                plannings={plannings}
                 onSelectTab={handleSelectTab}
                 onSelectPhoto={(photo) => setSelectedPhoto(photo)}
                 onSelectVideo={(video) => setSelectedVideo(video)}
+                onSelectPlanning={(planning) => setSelectedPlanning(planning)}
               />
             )}
 
@@ -135,6 +166,15 @@ export default function App() {
               />
             )}
 
+            {currentTab === 'PLANNING' && (
+              <PlanningView
+                plannings={plannings}
+                onSelectPlanning={(planning) => setSelectedPlanning(planning)}
+                onGoToUpload={() => handleSelectTab('ADMIN')}
+                isAdmin={isAdmin}
+              />
+            )}
+
             {currentTab === 'ABOUT' && (
               <AboutView
                 profile={profile}
@@ -149,6 +189,8 @@ export default function App() {
                 currentUserEmail={currentUser?.email}
                 photos={photos}
                 videos={videos}
+                plannings={plannings}
+                customCategories={customCategories}
                 profile={profile}
                 onLoginGoogle={loginWithGoogle}
                 onLoginPasscode={loginWithPasscode}
@@ -159,6 +201,11 @@ export default function App() {
                 onAddVideo={addVideo}
                 onUpdateVideo={updateVideo}
                 onDeleteVideo={deleteVideo}
+                onAddPlanning={addPlanning}
+                onUpdatePlanning={updatePlanning}
+                onDeletePlanning={deletePlanning}
+                onAddCustomCategory={addCustomCategory}
+                onRemoveCustomCategory={removeCustomCategory}
                 onUpdateProfile={updateProfile}
                 onResetSamples={resetToSampleData}
               />
@@ -190,6 +237,19 @@ export default function App() {
             onNext={handleNextVideo}
             hasPrev={hasPrevVideo}
             hasNext={hasNextVideo}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {selectedPlanning && (
+          <PlanningModal
+            planning={selectedPlanning}
+            onClose={() => setSelectedPlanning(null)}
+            onPrev={handlePrevPlanning}
+            onNext={handleNextPlanning}
+            hasPrev={hasPrevPlanning}
+            hasNext={hasNextPlanning}
           />
         )}
       </AnimatePresence>

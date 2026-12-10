@@ -181,17 +181,20 @@ export async function compressImageFile(file: File, maxDim = 1600, quality = 0.8
 // Upload file to Firebase Storage with web-optimized base64 fallback
 export async function uploadMediaFile(
   file: File,
-  folder: 'photos' | 'videos' | 'thumbnails',
+  folder: 'photos' | 'videos' | 'thumbnails' | 'documents',
   onProgress?: (progress: number) => void
 ): Promise<string> {
   const isImage = file.type.startsWith('image/');
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
   if (storage) {
     try {
       const uniqueName = `${folder}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
       const storageRef = ref(storage, uniqueName);
       onProgress?.(30);
-      const snapshot = await uploadBytes(storageRef, file);
+      const snapshot = await uploadBytes(storageRef, file, {
+        contentType: file.type || (isPdf ? 'application/pdf' : undefined),
+      });
       onProgress?.(80);
       const downloadUrl = await getDownloadURL(snapshot.ref);
       onProgress?.(100);
@@ -209,12 +212,21 @@ export async function uploadMediaFile(
     return compressed;
   }
 
-  // Convert to Data URL / Blob URL for client persistence
+  // Convert to Data URL for client persistence (guard PDF size against Firestore 1MB limit when Storage fallback is used)
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
+      const result = reader.result as string;
+      if (isPdf && result.length > 940000) {
+        reject(
+          new Error(
+            'STORAGE_SIZE_LIMIT: PDF 파일 용량이 Firestore 직접 저장 한도(약 650KB)를 초과했습니다. PDF 용량을 줄이거나 Google Drive / 외부 PDF 링크를 입력해 주세요.'
+          )
+        );
+        return;
+      }
       onProgress?.(100);
-      resolve(reader.result as string);
+      resolve(result);
     };
     reader.onerror = reject;
     reader.readAsDataURL(file);

@@ -85,10 +85,18 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab, isAdmin }) => {
               </li>
               <li>
                 <button
+                  onClick={() => onSelectTab('PLANNING')}
+                  className="hover:text-white transition-colors"
+                >
+                  04 / {t.nav.planning}
+                </button>
+              </li>
+              <li>
+                <button
                   onClick={() => onSelectTab('ABOUT')}
                   className="hover:text-white transition-colors"
                 >
-                  04 / {t.nav.about}
+                  05 / {t.nav.about}
                 </button>
               </li>
             </ul>

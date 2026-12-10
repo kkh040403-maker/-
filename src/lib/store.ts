@@ -23,14 +23,36 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
-import { PhotoItem, VideoItem, ProfileData } from '../types';
+import { PhotoItem, VideoItem, PlanningItem, CustomCategories, CategorySection, ProfileData } from '../types';
 import { INITIAL_PHOTOS, INITIAL_VIDEOS, INITIAL_PROFILE } from './initialData';
 
 const ADMIN_EMAIL = 'kkh040403@gmail.com';
 const LOCAL_STORAGE_PHOTOS_KEY = 'dark_archive_photos_v1';
 const LOCAL_STORAGE_VIDEOS_KEY = 'dark_archive_videos_v1';
+const LOCAL_STORAGE_PLANNINGS_KEY = 'dark_archive_plannings_v1';
+const LOCAL_STORAGE_CATEGORIES_KEY = 'dark_archive_categories_v1';
 const LOCAL_STORAGE_PROFILE_KEY = 'dark_archive_profile_v1';
 const LOCAL_STORAGE_ADMIN_SESSION_KEY = 'dark_archive_admin_session';
+
+export const DEFAULT_PHOTO_CATEGORIES = ['Architecture', 'Street', 'Portrait', 'Editorial', 'Landscape'];
+export const DEFAULT_VIDEO_CATEGORIES = ['Cinematic', 'Commercial', 'Music Video', 'Short Film', 'Motion'];
+export const DEFAULT_PLANNING_CATEGORIES = ['Scenario', 'Artist Note', 'Proposal', 'Treatment', 'Storyboard'];
+
+const EMPTY_CUSTOM_CATEGORIES: CustomCategories = {
+  photo: [],
+  video: [],
+  planning: [],
+};
+
+function stripUndefined<T extends Record<string, any>>(obj: T): T {
+  const cleaned: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      cleaned[key] = value;
+    }
+  }
+  return cleaned as T;
+}
 
 export function useArchiveStore() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -69,6 +91,39 @@ export function useArchiveStore() {
     return [];
   });
 
+  const [plannings, setPlannings] = useState<PlanningItem[]>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_PLANNINGS_KEY);
+      if (stored !== null) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.warn('Plannings read error:', e);
+    }
+    return [];
+  });
+
+  const [customCategories, setCustomCategories] = useState<CustomCategories>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_CATEGORIES_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            photo: Array.isArray(parsed.photo) ? parsed.photo : [],
+            video: Array.isArray(parsed.video) ? parsed.video : [],
+            planning: Array.isArray(parsed.planning) ? parsed.planning : [],
+            updatedAt: parsed.updatedAt,
+          };
+        }
+      }
+    } catch (e) {
+      console.warn('Categories read error:', e);
+    }
+    return EMPTY_CUSTOM_CATEGORIES;
+  });
+
   const [profile, setProfile] = useState<ProfileData>(() => {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_PROFILE_KEY);
@@ -101,6 +156,24 @@ export function useArchiveStore() {
       localStorage.setItem(LOCAL_STORAGE_VIDEOS_KEY, JSON.stringify(data));
     } catch (e) {
       console.warn('Local storage quota limit reached for videos:', e);
+    }
+  };
+
+  const persistPlanningsLocal = (data: PlanningItem[]) => {
+    setPlannings(data);
+    try {
+      localStorage.setItem(LOCAL_STORAGE_PLANNINGS_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Local storage quota limit reached for plannings:', e);
+    }
+  };
+
+  const persistCategoriesLocal = (data: CustomCategories) => {
+    setCustomCategories(data);
+    try {
+      localStorage.setItem(LOCAL_STORAGE_CATEGORIES_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Local storage save error for categories:', e);
     }
   };
 
@@ -170,6 +243,17 @@ export function useArchiveStore() {
       });
     };
 
+    const sortPlannings = (list: PlanningItem[]) => {
+      return [...list].sort((a, b) => {
+        if (a.isFeatured && !b.isFeatured) return -1;
+        if (!a.isFeatured && b.isFeatured) return 1;
+        if (a.order !== undefined && b.order !== undefined) return a.order - b.order;
+        const dateA = a.createdAt || a.creationDate || '';
+        const dateB = b.createdAt || b.creationDate || '';
+        return dateB.localeCompare(dateA);
+      });
+    };
+
     // 1. Real-time Photos listener
     const photoCol = collection(db, 'photos');
     const unsubscribePhotos = onSnapshot(
@@ -207,7 +291,45 @@ export function useArchiveStore() {
       }
     );
 
-    // 3. Real-time Profile listener
+    // 3. Real-time Plannings listener
+    const planningCol = collection(db, 'plannings');
+    const unsubscribePlannings = onSnapshot(
+      planningCol,
+      (snapshot) => {
+        const remoteList: PlanningItem[] = [];
+        snapshot.forEach((docSnap) => {
+          remoteList.push({ ...(docSnap.data() as PlanningItem), id: docSnap.id });
+        });
+        const sorted = sortPlannings(remoteList);
+        persistPlanningsLocal(sorted);
+        setSyncStatus('synced');
+      },
+      (error) => {
+        console.warn('Real-time plannings subscription notice:', error);
+      }
+    );
+
+    // 4. Real-time Custom Categories listener
+    const categoriesDocRef = doc(db, 'settings', 'categories');
+    const unsubscribeCategories = onSnapshot(
+      categoriesDocRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data() as Partial<CustomCategories>;
+          persistCategoriesLocal({
+            photo: Array.isArray(data.photo) ? data.photo : [],
+            video: Array.isArray(data.video) ? data.video : [],
+            planning: Array.isArray(data.planning) ? data.planning : [],
+            updatedAt: data.updatedAt,
+          });
+        }
+      },
+      (error) => {
+        console.warn('Real-time categories subscription notice:', error);
+      }
+    );
+
+    // 5. Real-time Profile listener
     const profileDocRef = doc(db, 'settings', 'profile');
     const unsubscribeProfile = onSnapshot(
       profileDocRef,
@@ -232,6 +354,8 @@ export function useArchiveStore() {
     return () => {
       unsubscribePhotos();
       unsubscribeVideos();
+      unsubscribePlannings();
+      unsubscribeCategories();
       unsubscribeProfile();
     };
   }, []);
@@ -293,7 +417,7 @@ export function useArchiveStore() {
 
     if (db) {
       try {
-        await setDoc(doc(db, 'photos', id), newPhoto);
+        await setDoc(doc(db, 'photos', id), stripUndefined(newPhoto));
       } catch (err) {
         handleFirestoreError(err, OperationType.CREATE, `photos/${id}`);
       }
@@ -304,13 +428,13 @@ export function useArchiveStore() {
 
   const updatePhoto = async (id: string, updates: Partial<PhotoItem>) => {
     const existing = photos.find((item) => item.id === id);
-    const updatedItem: PhotoItem = {
+    const updatedItem: PhotoItem = stripUndefined({
       ...(existing || ({} as PhotoItem)),
       ...updates,
       id,
       updatedAt: new Date().toISOString(),
       isSample: false,
-    };
+    });
 
     const updated = photos.map((item) => (item.id === id ? updatedItem : item));
     persistPhotosLocal(updated);
@@ -341,14 +465,14 @@ export function useArchiveStore() {
   // Video Management
   const addVideo = async (newVideoData: Omit<VideoItem, 'id'>) => {
     const id = `video_${Date.now()}`;
-    const newVideo: VideoItem = {
+    const newVideo: VideoItem = stripUndefined({
       ...newVideoData,
       id,
       isSample: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       createdBy: currentUser?.uid || 'admin',
-    };
+    });
 
     const updated = [newVideo, ...videos];
     persistVideosLocal(updated);
@@ -366,13 +490,13 @@ export function useArchiveStore() {
 
   const updateVideo = async (id: string, updates: Partial<VideoItem>) => {
     const existing = videos.find((item) => item.id === id);
-    const updatedItem: VideoItem = {
+    const updatedItem: VideoItem = stripUndefined({
       ...(existing || ({} as VideoItem)),
       ...updates,
       id,
       updatedAt: new Date().toISOString(),
       isSample: false,
-    };
+    });
 
     const updated = videos.map((item) => (item.id === id ? updatedItem : item));
     persistVideosLocal(updated);
@@ -396,6 +520,124 @@ export function useArchiveStore() {
         await deleteDoc(doc(db, 'videos', id));
       } catch (err) {
         handleFirestoreError(err, OperationType.DELETE, `videos/${id}`);
+      }
+    }
+  };
+
+  // Planning / PDF Document Management
+  const addPlanning = async (newPlanningData: Omit<PlanningItem, 'id'>) => {
+    const id = `plan_${Date.now()}`;
+    const newPlanning: PlanningItem = stripUndefined({
+      ...newPlanningData,
+      id,
+      isSample: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      createdBy: currentUser?.uid || 'admin',
+    });
+
+    const updated = [newPlanning, ...plannings];
+    persistPlanningsLocal(updated);
+
+    if (db) {
+      try {
+        await setDoc(doc(db, 'plannings', id), newPlanning);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `plannings/${id}`);
+        throw err;
+      }
+    }
+
+    return newPlanning;
+  };
+
+  const updatePlanning = async (id: string, updates: Partial<PlanningItem>) => {
+    const existing = plannings.find((item) => item.id === id);
+    const updatedItem: PlanningItem = stripUndefined({
+      ...(existing || ({} as PlanningItem)),
+      ...updates,
+      id,
+      updatedAt: new Date().toISOString(),
+      isSample: false,
+    });
+
+    const updated = plannings.map((item) => (item.id === id ? updatedItem : item));
+    persistPlanningsLocal(updated);
+
+    if (db) {
+      try {
+        const docRef = doc(db, 'plannings', id);
+        await setDoc(docRef, updatedItem, { merge: true });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `plannings/${id}`);
+        throw err;
+      }
+    }
+  };
+
+  const deletePlanning = async (id: string) => {
+    const updated = plannings.filter((item) => item.id !== id);
+    persistPlanningsLocal(updated);
+
+    if (db) {
+      try {
+        await deleteDoc(doc(db, 'plannings', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `plannings/${id}`);
+      }
+    }
+  };
+
+  // Custom Category Persistence
+  const addCustomCategory = async (section: CategorySection, categoryName: string) => {
+    const trimmed = categoryName.trim();
+    if (!trimmed || trimmed === 'Custom' || trimmed === 'ALL') return;
+
+    const defaults =
+      section === 'photo'
+        ? DEFAULT_PHOTO_CATEGORIES
+        : section === 'video'
+        ? DEFAULT_VIDEO_CATEGORIES
+        : DEFAULT_PLANNING_CATEGORIES;
+
+    const existsInDefaults = defaults.some((d) => d.toLowerCase() === trimmed.toLowerCase());
+    const existingList = customCategories[section] || [];
+    const existsInCustom = existingList.some((c) => c.toLowerCase() === trimmed.toLowerCase());
+
+    if (existsInDefaults || existsInCustom) {
+      return;
+    }
+
+    const updated: CustomCategories = {
+      ...customCategories,
+      [section]: [...existingList, trimmed],
+      updatedAt: new Date().toISOString(),
+    };
+    persistCategoriesLocal(updated);
+
+    if (db) {
+      try {
+        await setDoc(doc(db, 'settings', 'categories'), updated, { merge: true });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'settings/categories');
+      }
+    }
+  };
+
+  const removeCustomCategory = async (section: CategorySection, categoryName: string) => {
+    const existingList = customCategories[section] || [];
+    const updated: CustomCategories = {
+      ...customCategories,
+      [section]: existingList.filter((c) => c !== categoryName),
+      updatedAt: new Date().toISOString(),
+    };
+    persistCategoriesLocal(updated);
+
+    if (db) {
+      try {
+        await setDoc(doc(db, 'settings', 'categories'), updated, { merge: true });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'settings/categories');
       }
     }
   };
@@ -440,6 +682,8 @@ export function useArchiveStore() {
     isAdmin,
     photos,
     videos,
+    plannings,
+    customCategories,
     profile,
     loading,
     syncStatus,
@@ -452,6 +696,11 @@ export function useArchiveStore() {
     addVideo,
     updateVideo,
     deleteVideo,
+    addPlanning,
+    updatePlanning,
+    deletePlanning,
+    addCustomCategory,
+    removeCustomCategory,
     updateProfile,
     resetToSampleData,
   };

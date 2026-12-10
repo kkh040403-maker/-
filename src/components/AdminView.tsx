@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
-import { PhotoItem, VideoItem, ProfileData } from '../types';
+import React, { useState, useMemo } from 'react';
+import { PhotoItem, VideoItem, PlanningItem, CustomCategories, CategorySection, ProfileData } from '../types';
 import { uploadMediaFile } from '../lib/firebase';
-import { useLanguage } from '../lib/i18n';
+import {
+  DEFAULT_PHOTO_CATEGORIES,
+  DEFAULT_VIDEO_CATEGORIES,
+  DEFAULT_PLANNING_CATEGORIES,
+} from '../lib/store';
+import { useLanguage, getCategoryLabel } from '../lib/i18n';
 import {
   Lock,
   Unlock,
@@ -29,6 +34,8 @@ interface AdminViewProps {
   currentUserEmail?: string | null;
   photos: PhotoItem[];
   videos: VideoItem[];
+  plannings: PlanningItem[];
+  customCategories: CustomCategories;
   profile: ProfileData;
   onLoginGoogle: () => Promise<any>;
   onLoginPasscode: (code: string) => boolean;
@@ -39,17 +46,30 @@ interface AdminViewProps {
   onAddVideo: (video: Omit<VideoItem, 'id'>) => Promise<VideoItem>;
   onUpdateVideo: (id: string, updates: Partial<VideoItem>) => Promise<void>;
   onDeleteVideo: (id: string) => Promise<void>;
+  onAddPlanning: (planning: Omit<PlanningItem, 'id'>) => Promise<PlanningItem>;
+  onUpdatePlanning: (id: string, updates: Partial<PlanningItem>) => Promise<void>;
+  onDeletePlanning: (id: string) => Promise<void>;
+  onAddCustomCategory: (section: CategorySection, categoryName: string) => Promise<void>;
+  onRemoveCustomCategory: (section: CategorySection, categoryName: string) => Promise<void>;
   onUpdateProfile: (profile: ProfileData) => Promise<void>;
   onResetSamples: () => void;
 }
 
-type AdminTab = 'UPLOAD_PHOTO' | 'UPLOAD_VIDEO' | 'MANAGE_WORKS' | 'EDIT_ABOUT' | 'BACKUP';
+type AdminTab =
+  | 'UPLOAD_PHOTO'
+  | 'UPLOAD_VIDEO'
+  | 'UPLOAD_PLANNING'
+  | 'MANAGE_WORKS'
+  | 'EDIT_ABOUT'
+  | 'BACKUP';
 
 export const AdminView: React.FC<AdminViewProps> = ({
   isAdmin,
   currentUserEmail,
   photos,
   videos,
+  plannings,
+  customCategories,
   profile,
   onLoginGoogle,
   onLoginPasscode,
@@ -60,16 +80,74 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onAddVideo,
   onUpdateVideo,
   onDeleteVideo,
+  onAddPlanning,
+  onUpdatePlanning,
+  onDeletePlanning,
+  onAddCustomCategory,
+  onRemoveCustomCategory,
   onUpdateProfile,
   onResetSamples,
 }) => {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   // Login State
   const [passcode, setPasscode] = useState('');
   const [loginError, setLoginError] = useState('');
 
   // Active Admin Tab
   const [activeTab, setActiveTab] = useState<AdminTab>('UPLOAD_PHOTO');
+
+  // Merged dynamic category options (Defaults + Saved Custom Categories + Categories already used on items)
+  const buildCategoryOptions = (
+    defaults: string[],
+    savedCustom: string[],
+    itemCategories: string[]
+  ) => {
+    const map = new Map<string, string>();
+    [...defaults, ...savedCustom, ...itemCategories].forEach((cat) => {
+      const trimmed = (cat || '').trim();
+      if (!trimmed || trimmed === 'Custom' || trimmed === 'ALL') return;
+      const key = trimmed.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, trimmed);
+      }
+    });
+    return Array.from(map.values());
+  };
+
+  const photoCategoryOptions = useMemo(
+    () =>
+      buildCategoryOptions(
+        DEFAULT_PHOTO_CATEGORIES,
+        customCategories.photo || [],
+        photos.map((p) => p.category)
+      ),
+    [customCategories.photo, photos]
+  );
+
+  const videoCategoryOptions = useMemo(
+    () =>
+      buildCategoryOptions(
+        DEFAULT_VIDEO_CATEGORIES,
+        customCategories.video || [],
+        videos.map((v) => v.category)
+      ),
+    [customCategories.video, videos]
+  );
+
+  const planningCategoryOptions = useMemo(
+    () =>
+      buildCategoryOptions(
+        DEFAULT_PLANNING_CATEGORIES,
+        customCategories.planning || [],
+        plannings.map((p) => p.category)
+      ),
+    [customCategories.planning, plannings]
+  );
+
+  const formatCategoryOption = (cat: string) => {
+    const localized = getCategoryLabel(cat, language);
+    return localized !== cat ? `${cat} (${localized})` : cat;
+  };
 
   // Photo Upload Form State
   const [photoForm, setPhotoForm] = useState({
@@ -105,17 +183,40 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [videoFileUploading, setVideoFileUploading] = useState(false);
   const [videoThumbUploading, setVideoThumbUploading] = useState(false);
 
+  // Planning / PDF Upload Form State
+  const [planningForm, setPlanningForm] = useState({
+    title: '',
+    description: '',
+    category: 'Scenario',
+    customCategory: '',
+    pdfUrl: '',
+    thumbnailUrl: '',
+    creationDate: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+    pageCount: '',
+    documentFormat: 'PDF / Document',
+    role: '',
+    fileName: '',
+    archiveCode: `PLAN-D${(plannings.length + 1).toString().padStart(2, '0')}`,
+    isFeatured: false,
+  });
+  const [planningPdfUploading, setPlanningPdfUploading] = useState(false);
+  const [planningThumbUploading, setPlanningThumbUploading] = useState(false);
+
   // Status feedback toast
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const showFeedback = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
-    setTimeout(() => setFeedback(null), 4000);
+    setTimeout(() => setFeedback(null), 4500);
   };
 
   // Editing Item Modal State
   const [editingPhoto, setEditingPhoto] = useState<PhotoItem | null>(null);
+  const [editingPhotoCustomCat, setEditingPhotoCustomCat] = useState('');
   const [editingVideo, setEditingVideo] = useState<VideoItem | null>(null);
+  const [editingVideoCustomCat, setEditingVideoCustomCat] = useState('');
+  const [editingPlanning, setEditingPlanning] = useState<PlanningItem | null>(null);
+  const [editingPlanningCustomCat, setEditingPlanningCustomCat] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // About Form State
@@ -203,6 +304,67 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
   };
 
+  // Planning PDF Upload Handler
+  const handlePlanningPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setPlanningPdfUploading(true);
+    try {
+      const uploadedUrl = await uploadMediaFile(file, 'documents');
+      setPlanningForm((prev) => ({
+        ...prev,
+        pdfUrl: uploadedUrl,
+        fileName: file.name,
+      }));
+      showFeedback('success', `PDF 문서 (${file.name})가 성공적으로 로드되었습니다.`);
+    } catch (err: any) {
+      const msg =
+        err instanceof Error && err.message.includes('STORAGE_SIZE_LIMIT')
+          ? err.message.replace('STORAGE_SIZE_LIMIT: ', '')
+          : 'PDF 파일 로드 중 오류가 발생했습니다. 용량을 확인하거나 PDF URL을 입력해 주세요.';
+      showFeedback('error', msg);
+    } finally {
+      setPlanningPdfUploading(false);
+    }
+  };
+
+  // Planning Cover Thumbnail Handler
+  const handlePlanningThumbUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setPlanningThumbUploading(true);
+    try {
+      const uploadedUrl = await uploadMediaFile(file, 'thumbnails');
+      setPlanningForm((prev) => ({
+        ...prev,
+        thumbnailUrl: uploadedUrl,
+      }));
+      showFeedback('success', `커버 이미지 (${file.name})가 등록되었습니다.`);
+    } catch (err) {
+      showFeedback('error', '커버 이미지 등록 중 오류가 발생했습니다.');
+    } finally {
+      setPlanningThumbUploading(false);
+    }
+  };
+
+  // Helper to immediately save and select a new custom category
+  const handleSaveCustomCategory = async (
+    section: CategorySection,
+    rawName: string,
+    onSelect: (savedName: string) => void
+  ) => {
+    const trimmed = rawName.trim();
+    if (!trimmed || trimmed === 'Custom' || trimmed === 'ALL') {
+      showFeedback('error', '저장할 카테고리 이름을 입력해 주세요.');
+      return;
+    }
+    await onAddCustomCategory(section, trimmed);
+    onSelect(trimmed);
+    showFeedback('success', `새 카테고리 "${trimmed}"이(가) 저장되어 선택 목록에 추가되었습니다.`);
+  };
+
   // Submit Photo
   const handlePhotoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,6 +379,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
         : photoForm.category;
 
     try {
+      if (photoForm.category === 'Custom' && photoForm.customCategory.trim()) {
+        await onAddCustomCategory('photo', finalCategory);
+      }
+
       await onAddPhoto({
         title: photoForm.title.trim(),
         description: photoForm.description.trim(),
@@ -231,11 +397,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
       });
 
       showFeedback('success', `사진 작품 "${photoForm.title}"이(가) 성공적으로 아카이브에 등록되었습니다.`);
-      // Reset form
+      // Reset form while preserving selected/created category
       setPhotoForm({
         title: '',
         description: '',
-        category: 'Architecture',
+        category: finalCategory,
         customCategory: '',
         imageUrl: '',
         thumbnailUrl: '',
@@ -264,6 +430,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
         : videoForm.category;
 
     try {
+      if (videoForm.category === 'Custom' && videoForm.customCategory.trim()) {
+        await onAddCustomCategory('video', finalCategory);
+      }
+
       await onAddVideo({
         title: videoForm.title.trim(),
         description: videoForm.description.trim(),
@@ -279,11 +449,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
       });
 
       showFeedback('success', `영상 작품 "${videoForm.title}"이(가) 성공적으로 아카이브에 등록되었습니다.`);
-      // Reset form
+      // Reset form while preserving selected/created category
       setVideoForm({
         title: '',
         description: '',
-        category: 'Cinematic',
+        category: finalCategory,
         customCategory: '',
         videoUrl: '',
         thumbnailUrl: '',
@@ -296,6 +466,60 @@ export const AdminView: React.FC<AdminViewProps> = ({
       });
     } catch (err) {
       showFeedback('error', '영상 등록 중 오류가 발생했습니다.');
+    }
+  };
+
+  // Submit Planning / PDF
+  const handlePlanningSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!planningForm.title.trim() || !planningForm.pdfUrl.trim()) {
+      showFeedback('error', '기획 제목과 PDF 파일(또는 PDF 링크)을 입력해 주세요.');
+      return;
+    }
+
+    const finalCategory =
+      planningForm.category === 'Custom'
+        ? planningForm.customCategory.trim() || 'Scenario'
+        : planningForm.category;
+
+    try {
+      if (planningForm.category === 'Custom' && planningForm.customCategory.trim()) {
+        await onAddCustomCategory('planning', finalCategory);
+      }
+
+      await onAddPlanning({
+        title: planningForm.title.trim(),
+        description: planningForm.description.trim(),
+        category: finalCategory,
+        pdfUrl: planningForm.pdfUrl.trim(),
+        thumbnailUrl: planningForm.thumbnailUrl.trim() || undefined,
+        creationDate: planningForm.creationDate.trim(),
+        pageCount: planningForm.pageCount.trim() || undefined,
+        documentFormat: planningForm.documentFormat.trim() || 'PDF / Document',
+        role: planningForm.role.trim() || undefined,
+        fileName: planningForm.fileName.trim() || undefined,
+        archiveCode: planningForm.archiveCode.trim(),
+        isFeatured: planningForm.isFeatured,
+      });
+
+      showFeedback('success', `기획 문서 "${planningForm.title}"이(가) 성공적으로 아카이브에 등록되었습니다.`);
+      setPlanningForm({
+        title: '',
+        description: '',
+        category: finalCategory,
+        customCategory: '',
+        pdfUrl: '',
+        thumbnailUrl: '',
+        creationDate: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        pageCount: '',
+        documentFormat: 'PDF / Document',
+        role: '',
+        fileName: '',
+        archiveCode: `PLAN-D${(plannings.length + 2).toString().padStart(2, '0')}`,
+        isFeatured: false,
+      });
+    } catch (err) {
+      showFeedback('error', '기획 문서 등록 중 오류가 발생했습니다. PDF 파일 용량이 너무 크면 외부 링크(Google Drive 등)를 이용해 주세요.');
     }
   };
 
@@ -344,10 +568,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
   // Export JSON Backup
   const handleExportJSON = () => {
     const data = {
-      version: '1.0',
+      version: '1.1',
       exportDate: new Date().toISOString(),
       photos,
       videos,
+      plannings,
+      customCategories,
       profile,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -494,6 +720,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </button>
 
           <button
+            onClick={() => setActiveTab('UPLOAD_PLANNING')}
+            className={`flex items-center gap-2 rounded-xs px-4 py-2.5 text-xs font-mono-archive tracking-wider transition-all ${
+              activeTab === 'UPLOAD_PLANNING'
+                ? 'bg-white text-black font-semibold'
+                : 'bg-[#161616] text-[#888888] hover:bg-[#202020] hover:text-[#cccccc]'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>{t.admin.tabUploadPlanning}</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('MANAGE_WORKS')}
             className={`flex items-center gap-2 rounded-xs px-4 py-2.5 text-xs font-mono-archive tracking-wider transition-all ${
               activeTab === 'MANAGE_WORKS'
@@ -502,7 +740,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             }`}
           >
             <Edit2 className="h-3.5 w-3.5" />
-            <span>{t.admin.tabManage} ({photos.length + videos.length})</span>
+            <span>{t.admin.tabManage} ({photos.length + videos.length + plannings.length})</span>
           </button>
 
           <button
@@ -568,22 +806,67 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       onChange={(e) => setPhotoForm({ ...photoForm, category: e.target.value })}
                       className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2.5 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
                     >
-                      <option value="Architecture">Architecture (건축)</option>
-                      <option value="Street">Street (스트리트)</option>
-                      <option value="Portrait">Portrait (인물)</option>
-                      <option value="Editorial">Editorial (에디토리얼)</option>
-                      <option value="Landscape">Landscape (풍경)</option>
-                      <option value="Custom">+ 직접 입력</option>
+                      {photoCategoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryOption(cat)}
+                        </option>
+                      ))}
+                      <option value="Custom">+ 직접 입력 (새 카테고리 추가)</option>
                     </select>
 
                     {photoForm.category === 'Custom' && (
-                      <input
-                        type="text"
-                        placeholder="새 카테고리명 입력"
-                        value={photoForm.customCategory}
-                        onChange={(e) => setPhotoForm({ ...photoForm, customCategory: e.target.value })}
-                        className="mt-2 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
-                      />
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="새 카테고리명 입력"
+                          value={photoForm.customCategory}
+                          onChange={(e) => setPhotoForm({ ...photoForm, customCategory: e.target.value })}
+                          className="flex-1 rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSaveCustomCategory('photo', photoForm.customCategory, (saved) =>
+                              setPhotoForm((prev) => ({
+                                ...prev,
+                                category: saved,
+                                customCategory: '',
+                              }))
+                            )
+                          }
+                          className="shrink-0 rounded-xs border border-white bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-[#e4e4e7]"
+                        >
+                          추가
+                        </button>
+                      </div>
+                    )}
+
+                    {(customCategories.photo || []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] text-[#666666]">내 카테고리:</span>
+                        {customCategories.photo.map((cat) => (
+                          <span
+                            key={cat}
+                            className="inline-flex items-center gap-1 rounded bg-[#1b1b1b] border border-[#2a2a2a] px-2 py-0.5 text-[10px] text-[#cccccc]"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setPhotoForm((prev) => ({ ...prev, category: cat }))}
+                              className="hover:text-white"
+                            >
+                              {cat}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveCustomCategory('photo', cat)}
+                              className="text-[#666666] hover:text-red-400"
+                              title="목록에서 제거"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
 
@@ -801,22 +1084,67 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       onChange={(e) => setVideoForm({ ...videoForm, category: e.target.value })}
                       className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2.5 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
                     >
-                      <option value="Cinematic">Cinematic (시네마틱)</option>
-                      <option value="Commercial">Commercial (상업 광고)</option>
-                      <option value="Music Video">Music Video (뮤직비디오)</option>
-                      <option value="Short Film">Short Film (단편 영화)</option>
-                      <option value="Motion">Motion Art (모션 그래픽)</option>
-                      <option value="Custom">+ 직접 입력</option>
+                      {videoCategoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryOption(cat)}
+                        </option>
+                      ))}
+                      <option value="Custom">+ 직접 입력 (새 카테고리 추가)</option>
                     </select>
 
                     {videoForm.category === 'Custom' && (
-                      <input
-                        type="text"
-                        placeholder="새 장르 입력"
-                        value={videoForm.customCategory}
-                        onChange={(e) => setVideoForm({ ...videoForm, customCategory: e.target.value })}
-                        className="mt-2 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
-                      />
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="새 장르 입력"
+                          value={videoForm.customCategory}
+                          onChange={(e) => setVideoForm({ ...videoForm, customCategory: e.target.value })}
+                          className="flex-1 rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSaveCustomCategory('video', videoForm.customCategory, (saved) =>
+                              setVideoForm((prev) => ({
+                                ...prev,
+                                category: saved,
+                                customCategory: '',
+                              }))
+                            )
+                          }
+                          className="shrink-0 rounded-xs border border-white bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-[#e4e4e7]"
+                        >
+                          추가
+                        </button>
+                      </div>
+                    )}
+
+                    {(customCategories.video || []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] text-[#666666]">내 카테고리:</span>
+                        {customCategories.video.map((cat) => (
+                          <span
+                            key={cat}
+                            className="inline-flex items-center gap-1 rounded bg-[#1b1b1b] border border-[#2a2a2a] px-2 py-0.5 text-[10px] text-[#cccccc]"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setVideoForm((prev) => ({ ...prev, category: cat }))}
+                              className="hover:text-white"
+                            >
+                              {cat}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveCustomCategory('video', cat)}
+                              className="text-[#666666] hover:text-red-400"
+                              title="목록에서 제거"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
 
@@ -1011,6 +1339,327 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
         )}
 
+        {/* TAB 2-B: UPLOAD PLANNING / PDF */}
+        {activeTab === 'UPLOAD_PLANNING' && (
+          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <form onSubmit={handlePlanningSubmit} className="space-y-6 lg:col-span-8">
+              <div className="rounded-xs border border-[#222222] bg-[#141414] p-6 lg:p-8 space-y-6">
+                <div className="border-b border-[#222222] pb-4">
+                  <h2 className="text-lg font-bold text-white">기획 작품 / PDF 문서 등록</h2>
+                  <p className="text-xs text-[#888888] mt-1">
+                    시나리오, 작가 노트, 트리트먼트, 프로젝트 기획서 등 PDF 문서 파일 또는 링크를 등록합니다.
+                  </p>
+                </div>
+
+                {/* Title */}
+                <div>
+                  <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                    문서 / 프로젝트 제목 (TITLE) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={planningForm.title}
+                    onChange={(e) => setPlanningForm({ ...planningForm, title: e.target.value })}
+                    placeholder="예: 단편영화 <빛의 잔향> 시나리오 초고"
+                    className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3.5 py-2.5 text-sm text-white focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                {/* Category & Date */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                      카테고리 (CATEGORY) *
+                    </label>
+                    <select
+                      value={planningForm.category}
+                      onChange={(e) => setPlanningForm({ ...planningForm, category: e.target.value })}
+                      className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2.5 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    >
+                      {planningCategoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryOption(cat)}
+                        </option>
+                      ))}
+                      <option value="Custom">+ 직접 입력 (새 카테고리 추가)</option>
+                    </select>
+
+                    {planningForm.category === 'Custom' && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="새 카테고리명 입력"
+                          value={planningForm.customCategory}
+                          onChange={(e) => setPlanningForm({ ...planningForm, customCategory: e.target.value })}
+                          className="flex-1 rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSaveCustomCategory('planning', planningForm.customCategory, (saved) =>
+                              setPlanningForm((prev) => ({
+                                ...prev,
+                                category: saved,
+                                customCategory: '',
+                              }))
+                            )
+                          }
+                          className="shrink-0 rounded-xs border border-white bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-[#e4e4e7]"
+                        >
+                          추가
+                        </button>
+                      </div>
+                    )}
+
+                    {(customCategories.planning || []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] text-[#666666]">내 카테고리:</span>
+                        {customCategories.planning.map((cat) => (
+                          <span
+                            key={cat}
+                            className="inline-flex items-center gap-1 rounded bg-[#1b1b1b] border border-[#2a2a2a] px-2 py-0.5 text-[10px] text-[#cccccc]"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setPlanningForm((prev) => ({ ...prev, category: cat }))}
+                              className="hover:text-white"
+                            >
+                              {cat}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveCustomCategory('planning', cat)}
+                              className="text-[#666666] hover:text-red-400"
+                              title="목록에서 제거"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                      작성 날짜 (CREATION DATE) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={planningForm.creationDate}
+                      onChange={(e) => setPlanningForm({ ...planningForm, creationDate: e.target.value })}
+                      placeholder="2026.03.15"
+                      className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3.5 py-2.5 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* PDF Upload or External Link */}
+                <div className="space-y-4">
+                  <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                    PDF 문서 파일 또는 링크 (PDF FILE OR URL) *
+                  </label>
+
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-xs border border-dashed border-[#333333] bg-[#111111] p-5 text-center transition-all hover:border-[#666666]">
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handlePlanningPdfUpload}
+                      className="hidden"
+                    />
+                    <FileText className="h-6 w-6 text-[#777777]" />
+                    <span className="mt-2 block text-xs font-mono-archive text-[#cccccc]">
+                      {planningPdfUploading
+                        ? 'PDF 파일 업로드 처리 중...'
+                        : planningForm.fileName
+                        ? `선택된 파일: ${planningForm.fileName}`
+                        : '클릭하여 PDF 파일 선택 (.pdf)'}
+                    </span>
+                    <span className="mt-1 block text-[10px] text-[#666666]">
+                      Firebase Storage 업로드 또는 Google Drive 공유 링크 연동 지원
+                    </span>
+                  </label>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono-archive text-[#555555]">또는 PDF / Drive URL 입력:</span>
+                    <input
+                      type="url"
+                      value={planningForm.pdfUrl}
+                      onChange={(e) => setPlanningForm({ ...planningForm, pdfUrl: e.target.value })}
+                      placeholder="https://...pdf 또는 https://drive.google.com/file/d/..."
+                      className="flex-1 rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Optional Cover Thumbnail */}
+                <div className="space-y-3">
+                  <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                    커버 썸네일 이미지 (선택 사항 - 미등록 시 문서 카드 디자인 적용)
+                  </label>
+                  <div className="flex items-center gap-4">
+                    <label className="cursor-pointer rounded-xs border border-[#333333] bg-[#111111] px-4 py-2 text-xs font-mono-archive text-[#cccccc] hover:border-white transition-colors">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePlanningThumbUpload}
+                        className="hidden"
+                      />
+                      <span>{planningThumbUploading ? '업로드 중...' : '커버 이미지 선택'}</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={planningForm.thumbnailUrl}
+                      onChange={(e) => setPlanningForm({ ...planningForm, thumbnailUrl: e.target.value })}
+                      placeholder="커버 이미지 URL (선택)"
+                      className="flex-1 rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Metadata: Page Count, Format, Role, Code */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                      분량 (PAGES)
+                    </label>
+                    <input
+                      type="text"
+                      value={planningForm.pageCount}
+                      onChange={(e) => setPlanningForm({ ...planningForm, pageCount: e.target.value })}
+                      placeholder="12 Pages"
+                      className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                      문서 형식 (FORMAT)
+                    </label>
+                    <input
+                      type="text"
+                      value={planningForm.documentFormat}
+                      onChange={(e) => setPlanningForm({ ...planningForm, documentFormat: e.target.value })}
+                      placeholder="PDF / Scenario"
+                      className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                      역할 / 크레딧 (ROLE)
+                    </label>
+                    <input
+                      type="text"
+                      value={planningForm.role}
+                      onChange={(e) => setPlanningForm({ ...planningForm, role: e.target.value })}
+                      placeholder="Writer & Director"
+                      className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                      아카이브 코드 (CODE)
+                    </label>
+                    <input
+                      type="text"
+                      value={planningForm.archiveCode}
+                      onChange={(e) => setPlanningForm({ ...planningForm, archiveCode: e.target.value })}
+                      placeholder="PLAN-D01"
+                      className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 font-mono-archive text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block font-mono-archive text-[11px] text-[#777777] uppercase tracking-wider">
+                    기획 의도 / 시놉시스 요약 (DESCRIPTION)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={planningForm.description}
+                    onChange={(e) => setPlanningForm({ ...planningForm, description: e.target.value })}
+                    placeholder="시나리오의 로그라인, 작가 노트 핵심 메시지, 기획 배경을 요약해 주세요."
+                    className="mt-1.5 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] p-3 text-xs leading-relaxed text-white focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                {/* Featured Checkbox */}
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={planningForm.isFeatured}
+                    onChange={(e) => setPlanningForm({ ...planningForm, isFeatured: e.target.checked })}
+                    className="h-4 w-4 rounded border-[#333333] bg-[#101010] text-white accent-white focus:ring-0"
+                  />
+                  <span className="text-xs text-[#cccccc]">
+                    상단 우선 노출 (Featured)
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full border border-white bg-white py-3.5 font-mono-archive text-xs font-semibold tracking-wider text-black transition-all hover:bg-[#e4e4e7]"
+                >
+                  기획 / PDF 문서 등록하기
+                </button>
+              </div>
+            </form>
+
+            {/* Planning Preview Card */}
+            <div className="lg:col-span-4">
+              <div className="sticky top-28 rounded-xs border border-[#222222] bg-[#141414] p-5">
+                <div className="font-mono-archive text-[11px] text-[#666666] uppercase tracking-wider">
+                  DOCUMENT PREVIEW
+                </div>
+
+                <div className="mt-4 aspect-[16/10] w-full overflow-hidden rounded-xs border border-[#262626] bg-[#0c0c0c]">
+                  {planningForm.thumbnailUrl ? (
+                    <img
+                      src={planningForm.thumbnailUrl}
+                      alt="Cover Preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col justify-between p-4 bg-[radial-gradient(#1f1f1f_1px,transparent_1px)] [background-size:14px_14px]">
+                      <div className="flex items-center justify-between text-[10px] text-[#888888]">
+                        <span className="inline-flex items-center gap-1 rounded border border-[#2a2a2a] bg-[#141414] px-2 py-0.5">
+                          <FileText className="h-3 w-3" />
+                          <span>PDF</span>
+                        </span>
+                        <span>{planningForm.pageCount || 'DOCUMENT'}</span>
+                      </div>
+                      <div className="text-sm font-bold text-white line-clamp-2">
+                        {planningForm.title || '기획 문서 제목 미입력'}
+                      </div>
+                      <div className="text-[10px] text-[#666666] truncate">
+                        {planningForm.pdfUrl ? 'PDF 소스 연결됨' : 'PDF 파일 또는 URL을 등록하세요'}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 space-y-1">
+                  <div className="text-[10px] font-mono-archive text-[#666666]">
+                    {planningForm.archiveCode || 'PLAN-D'} • {planningForm.category}
+                  </div>
+                  <h3 className="text-sm font-semibold text-white truncate">
+                    {planningForm.title || '문서 제목 미입력'}
+                  </h3>
+                  <div className="flex items-center justify-between text-[11px] font-mono-archive text-[#555555]">
+                    <span>{planningForm.creationDate}</span>
+                    <span>{planningForm.pageCount}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* TAB 3: MANAGE WORKS (LIST, EDIT, DELETE) */}
         {activeTab === 'MANAGE_WORKS' && (
           <div className="mt-8 space-y-12">
@@ -1072,7 +1721,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                     <div className="flex items-center gap-2 self-end sm:self-center">
                       <button
-                        onClick={() => setEditingPhoto(item)}
+                        onClick={() => {
+                          setEditingPhoto(item);
+                          setEditingPhotoCustomCat('');
+                        }}
                         className="flex items-center gap-1 border border-[#333333] px-3 py-1.5 text-xs font-mono-archive text-[#cccccc] hover:border-white hover:text-white transition-colors"
                       >
                         <Edit2 className="h-3 w-3" />
@@ -1155,7 +1807,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                     <div className="flex items-center gap-2 self-end sm:self-center">
                       <button
-                        onClick={() => setEditingVideo(item)}
+                        onClick={() => {
+                          setEditingVideo(item);
+                          setEditingVideoCustomCat('');
+                        }}
                         className="flex items-center gap-1 border border-[#333333] px-3 py-1.5 text-xs font-mono-archive text-[#cccccc] hover:border-white hover:text-white transition-colors"
                       >
                         <Edit2 className="h-3 w-3" />
@@ -1178,6 +1833,96 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Plannings Management List */}
+            <div className="rounded-xs border border-[#222222] bg-[#141414] p-6 lg:p-8">
+              <div className="flex items-center justify-between border-b border-[#222222] pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-white">등록된 기획 / 문서 목록 ({plannings.length})</h2>
+                  <p className="text-xs text-[#888888] mt-1">
+                    시나리오, 작가 노트, 기획서 등 등록된 PDF 문서를 수정하거나 삭제할 수 있습니다.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setActiveTab('UPLOAD_PLANNING')}
+                  className="flex items-center gap-1.5 border border-[#333333] px-3 py-1.5 text-xs font-mono-archive text-[#cccccc] hover:border-white hover:text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>새 기획 / PDF 등록</span>
+                </button>
+              </div>
+
+              {plannings.length > 0 ? (
+                <div className="mt-6 divide-y divide-[#1e1e1e]">
+                  {plannings.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex items-center gap-4">
+                        {item.thumbnailUrl ? (
+                          <img
+                            src={item.thumbnailUrl}
+                            alt={item.title}
+                            className="h-14 w-20 rounded-xs object-cover border border-[#262626] bg-[#0c0c0c] shrink-0"
+                          />
+                        ) : (
+                          <div className="flex h-14 w-14 items-center justify-center rounded-xs border border-[#262626] bg-[#0c0c0c] text-[#888888] shrink-0">
+                            <FileText className="h-5 w-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-[10px] font-mono-archive text-[#666666]">
+                            <span>{item.archiveCode || 'PLAN-D'}</span>
+                            <span>•</span>
+                            <span>{item.category}</span>
+                            {item.pageCount && (
+                              <>
+                                <span>•</span>
+                                <span>{item.pageCount}</span>
+                              </>
+                            )}
+                            <span>•</span>
+                            <span>{item.creationDate}</span>
+                          </div>
+                          <h4 className="mt-1 truncate text-sm font-medium text-white">{item.title}</h4>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-end sm:self-center">
+                        <button
+                          onClick={() => {
+                            setEditingPlanning(item);
+                            setEditingPlanningCustomCat('');
+                          }}
+                          className="flex items-center gap-1 border border-[#333333] px-3 py-1.5 text-xs font-mono-archive text-[#cccccc] hover:border-white hover:text-white transition-colors"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                          <span>수정</span>
+                        </button>
+
+                        <button
+                          onClick={async () => {
+                            if (confirm(`정말로 "${item.title}" 문서를 삭제하시겠습니까?`)) {
+                              await onDeletePlanning(item.id);
+                              showFeedback('success', `기획 문서 "${item.title}"이(가) 삭제되었습니다.`);
+                            }
+                          }}
+                          className="flex items-center gap-1 border border-red-900/50 bg-red-950/20 px-3 py-1.5 text-xs font-mono-archive text-red-400 hover:bg-red-900/40 transition-colors"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>삭제</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-6 py-8 text-center text-xs text-[#666666]">
+                  아직 등록된 기획 / PDF 문서가 없습니다.
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1370,15 +2115,41 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-mono-archive text-[#777777]">카테고리</label>
-                    <input
-                      type="text"
-                      value={editingPhoto.category}
-                      onChange={(e) => setEditingPhoto({ ...editingPhoto, category: e.target.value })}
+                    <select
+                      value={
+                        photoCategoryOptions.includes(editingPhoto.category)
+                          ? editingPhoto.category
+                          : 'Custom'
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === 'Custom') {
+                          setEditingPhotoCustomCat(editingPhoto.category);
+                          setEditingPhoto({ ...editingPhoto, category: 'Custom' });
+                        } else {
+                          setEditingPhoto({ ...editingPhoto, category: e.target.value });
+                        }
+                      }}
                       className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
-                    />
+                    >
+                      {photoCategoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryOption(cat)}
+                        </option>
+                      ))}
+                      <option value="Custom">+ 직접 입력</option>
+                    </select>
+                    {editingPhoto.category === 'Custom' && (
+                      <input
+                        type="text"
+                        placeholder="새 카테고리명 입력"
+                        value={editingPhotoCustomCat}
+                        onChange={(e) => setEditingPhotoCustomCat(e.target.value)}
+                        className="mt-2 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -1454,7 +2225,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </button>
                 <button
                   onClick={async () => {
-                    await onUpdatePhoto(editingPhoto.id, editingPhoto);
+                    const finalCat =
+                      editingPhoto.category === 'Custom'
+                        ? editingPhotoCustomCat.trim() || 'General'
+                        : editingPhoto.category;
+                    if (editingPhoto.category === 'Custom' && editingPhotoCustomCat.trim()) {
+                      await onAddCustomCategory('photo', finalCat);
+                    }
+                    await onUpdatePhoto(editingPhoto.id, { ...editingPhoto, category: finalCat });
                     setEditingPhoto(null);
                     showFeedback('success', '사진 정보가 업데이트되었습니다.');
                   }}
@@ -1489,15 +2267,41 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-mono-archive text-[#777777]">장르 / 카테고리</label>
-                    <input
-                      type="text"
-                      value={editingVideo.category}
-                      onChange={(e) => setEditingVideo({ ...editingVideo, category: e.target.value })}
+                    <select
+                      value={
+                        videoCategoryOptions.includes(editingVideo.category)
+                          ? editingVideo.category
+                          : 'Custom'
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === 'Custom') {
+                          setEditingVideoCustomCat(editingVideo.category);
+                          setEditingVideo({ ...editingVideo, category: 'Custom' });
+                        } else {
+                          setEditingVideo({ ...editingVideo, category: e.target.value });
+                        }
+                      }}
                       className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
-                    />
+                    >
+                      {videoCategoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryOption(cat)}
+                        </option>
+                      ))}
+                      <option value="Custom">+ 직접 입력</option>
+                    </select>
+                    {editingVideo.category === 'Custom' && (
+                      <input
+                        type="text"
+                        placeholder="새 장르 입력"
+                        value={editingVideoCustomCat}
+                        onChange={(e) => setEditingVideoCustomCat(e.target.value)}
+                        className="mt-2 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -1593,9 +2397,178 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </button>
                 <button
                   onClick={async () => {
-                    await onUpdateVideo(editingVideo.id, editingVideo);
+                    const finalCat =
+                      editingVideo.category === 'Custom'
+                        ? editingVideoCustomCat.trim() || 'General'
+                        : editingVideo.category;
+                    if (editingVideo.category === 'Custom' && editingVideoCustomCat.trim()) {
+                      await onAddCustomCategory('video', finalCat);
+                    }
+                    await onUpdateVideo(editingVideo.id, { ...editingVideo, category: finalCat });
                     setEditingVideo(null);
                     showFeedback('success', '영상 정보가 업데이트되었습니다.');
+                  }}
+                  className="border border-white bg-white px-5 py-2 text-xs font-mono-archive font-semibold text-black hover:bg-[#e4e4e7]"
+                >
+                  수정 사항 저장
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* EDIT PLANNING MODAL */}
+        {editingPlanning && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+            <div className="w-full max-w-2xl rounded-xs border border-[#333333] bg-[#141414] p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#222222] pb-4">
+                <h3 className="text-base font-bold text-white">기획 / PDF 문서 정보 수정</h3>
+                <button onClick={() => setEditingPlanning(null)} className="text-[#888888] hover:text-white">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                <div>
+                  <label className="block text-[11px] font-mono-archive text-[#777777]">제목</label>
+                  <input
+                    type="text"
+                    value={editingPlanning.title}
+                    onChange={(e) => setEditingPlanning({ ...editingPlanning, title: e.target.value })}
+                    className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-sm text-white focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-mono-archive text-[#777777]">카테고리</label>
+                    <select
+                      value={
+                        planningCategoryOptions.includes(editingPlanning.category)
+                          ? editingPlanning.category
+                          : 'Custom'
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === 'Custom') {
+                          setEditingPlanningCustomCat(editingPlanning.category);
+                          setEditingPlanning({ ...editingPlanning, category: 'Custom' });
+                        } else {
+                          setEditingPlanning({ ...editingPlanning, category: e.target.value });
+                        }
+                      }}
+                      className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                    >
+                      {planningCategoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryOption(cat)}
+                        </option>
+                      ))}
+                      <option value="Custom">+ 직접 입력</option>
+                    </select>
+                    {editingPlanning.category === 'Custom' && (
+                      <input
+                        type="text"
+                        placeholder="새 카테고리명 입력"
+                        value={editingPlanningCustomCat}
+                        onChange={(e) => setEditingPlanningCustomCat(e.target.value)}
+                        className="mt-2 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-mono-archive text-[#777777]">작성 날짜</label>
+                    <input
+                      type="text"
+                      value={editingPlanning.creationDate}
+                      onChange={(e) => setEditingPlanning({ ...editingPlanning, creationDate: e.target.value })}
+                      className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono-archive text-[#777777]">PDF URL</label>
+                  <input
+                    type="url"
+                    value={editingPlanning.pdfUrl}
+                    onChange={(e) => setEditingPlanning({ ...editingPlanning, pdfUrl: e.target.value })}
+                    className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-mono-archive text-[#777777]">분량</label>
+                    <input
+                      type="text"
+                      value={editingPlanning.pageCount || ''}
+                      onChange={(e) => setEditingPlanning({ ...editingPlanning, pageCount: e.target.value })}
+                      className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-mono-archive text-[#777777]">문서 형식</label>
+                    <input
+                      type="text"
+                      value={editingPlanning.documentFormat || ''}
+                      onChange={(e) => setEditingPlanning({ ...editingPlanning, documentFormat: e.target.value })}
+                      className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-mono-archive text-[#777777]">역할</label>
+                    <input
+                      type="text"
+                      value={editingPlanning.role || ''}
+                      onChange={(e) => setEditingPlanning({ ...editingPlanning, role: e.target.value })}
+                      className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono-archive text-[#777777]">설명 / 시놉시스</label>
+                  <textarea
+                    rows={3}
+                    value={editingPlanning.description}
+                    onChange={(e) => setEditingPlanning({ ...editingPlanning, description: e.target.value })}
+                    className="mt-1 w-full rounded-xs border border-[#2a2a2a] bg-[#101010] p-3 text-xs text-white focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editingPlanning.isFeatured || false}
+                    onChange={(e) => setEditingPlanning({ ...editingPlanning, isFeatured: e.target.checked })}
+                    className="h-4 w-4 rounded border-[#333333] bg-[#101010] text-white accent-white"
+                  />
+                  <span className="text-xs text-[#cccccc]">상단 우선 노출 (Featured)</span>
+                </label>
+              </div>
+
+              <div className="mt-8 flex justify-end gap-3 border-t border-[#222222] pt-4">
+                <button
+                  onClick={() => setEditingPlanning(null)}
+                  className="border border-[#333333] px-4 py-2 text-xs font-mono-archive text-[#aaaaaa] hover:text-white"
+                >
+                  취소
+                </button>
+                <button
+                  onClick={async () => {
+                    const finalCat =
+                      editingPlanning.category === 'Custom'
+                        ? editingPlanningCustomCat.trim() || 'Scenario'
+                        : editingPlanning.category;
+                    if (editingPlanning.category === 'Custom' && editingPlanningCustomCat.trim()) {
+                      await onAddCustomCategory('planning', finalCat);
+                    }
+                    await onUpdatePlanning(editingPlanning.id, { ...editingPlanning, category: finalCat });
+                    setEditingPlanning(null);
+                    showFeedback('success', '기획 문서 정보가 업데이트되었습니다.');
                   }}
                   className="border border-white bg-white px-5 py-2 text-xs font-mono-archive font-semibold text-black hover:bg-[#e4e4e7]"
                 >
