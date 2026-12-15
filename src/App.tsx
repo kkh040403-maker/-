@@ -115,7 +115,7 @@ export default function App() {
   const totalWorks = photos.length + videos.length + plannings.length;
 
   return (
-    <div className="min-h-screen bg-[#101010] text-[#FAFAFA] flex flex-col font-sans selection:bg-[#333333] selection:text-white">
+    <div className="min-h-screen bg-white text-[#111111] flex flex-col font-sans selection:bg-[#111111] selection:text-white">
       {/* Top Header */}
       <Header
         currentTab={currentTab}

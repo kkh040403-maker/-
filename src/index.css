@@ -1,58 +1,63 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
 @layer base {
   :root {
-    --bg-primary: #101010;
-    --bg-secondary: #181818;
-    --bg-card: #141414;
-    --border-color: #27272a;
-    --text-primary: #fafafa;
-    --text-secondary: #a1a1aa;
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f5;
+    --bg-card: #fafafa;
+    --border-color: #e4e4e7;
+    --text-primary: #111111;
+    --text-secondary: #52525b;
     --text-muted: #71717a;
-    --accent-silver: #e4e4e7;
+    --accent-black: #111111;
   }
 
   body {
-    background-color: #101010;
-    color: #fafafa;
-    font-family: 'Pretendard Variable', Pretendard, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background-color: #ffffff;
+    color: #111111;
+    font-family: 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     letter-spacing: -0.015em;
     overflow-x: hidden;
   }
 
   /* Headlines & Editorial Brand */
   .font-display {
-    font-family: 'Plus Jakarta Sans', 'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+    font-family: 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     letter-spacing: -0.025em;
   }
 
   .font-heading {
-    font-family: 'Plus Jakarta Sans', 'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+    font-family: 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     letter-spacing: -0.02em;
   }
 
-  /* Unified Clean Editorial Typography across all badges, tags, metrics, and details */
+  /* Unified Apple SD Gothic Neo across all badges, tags, metrics, and details */
   .font-mono-archive {
-    font-family: 'Pretendard Variable', Pretendard, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-family: 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     letter-spacing: -0.01em;
   }
 }
 
-/* Custom minimal scrollbar */
+/* Custom minimal light scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #101010;
+  background: #ffffff;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #d4d4d8;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #a1a1aa;
 }

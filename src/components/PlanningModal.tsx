@@ -155,25 +155,25 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#080808]/95 backdrop-blur-xl"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-white/95 backdrop-blur-xl"
     >
       {/* Top Bar */}
-      <div className="absolute top-0 left-0 right-0 z-20 flex h-16 items-center justify-between border-b border-[#222222] bg-[#0c0c0c]/90 px-4 sm:px-6 backdrop-blur-md">
-        <div className="flex items-center gap-2 sm:gap-3 text-xs font-medium tracking-wide text-[#888888] min-w-0">
-          <span className="text-white font-semibold shrink-0">{planning.archiveCode || 'PLAN'}</span>
+      <div className="absolute top-0 left-0 right-0 z-20 flex h-16 items-center justify-between border-b border-[#E5E5E5] bg-white/90 px-4 sm:px-6 backdrop-blur-md">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs font-medium tracking-wide text-[#666666] min-w-0">
+          <span className="text-[#111111] font-semibold shrink-0">{planning.archiveCode || 'PLAN'}</span>
           <span className="shrink-0">/</span>
           <span className="hidden sm:inline truncate">{getCategoryLabel(planning.category, language)}</span>
           {planning.pageCount && (
-            <span className="hidden md:inline rounded border border-[#333333] px-1.5 py-0.5 text-[10px] text-[#cccccc]">
+            <span className="hidden md:inline rounded border border-[#D4D4D8] px-1.5 py-0.5 text-[10px] text-[#52525B]">
               {planning.pageCount}
             </span>
           )}
           {planning.isSample ? (
-            <span className="rounded bg-[#222222] px-2 py-0.5 text-[10px] text-[#999999] shrink-0">
+            <span className="rounded border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 text-[10px] text-[#52525B] shrink-0">
               {t.modal.sampleTag}
             </span>
           ) : (
-            <span className="rounded bg-[#1e293b] px-2 py-0.5 text-[10px] text-[#93c5fd] shrink-0">
+            <span className="rounded bg-[#111111] px-2 py-0.5 text-[10px] text-white shrink-0">
               {t.modal.archiveTag}
             </span>
           )}
@@ -185,7 +185,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
             {hasPrev && (
               <button
                 onClick={onPrev}
-                className="rounded-full p-1.5 text-[#aaaaaa] hover:bg-[#1a1a1a] hover:text-white"
+                className="rounded-full p-1.5 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]"
                 aria-label="Previous Document"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -194,7 +194,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
             {hasNext && (
               <button
                 onClick={onNext}
-                className="rounded-full p-1.5 text-[#aaaaaa] hover:bg-[#1a1a1a] hover:text-white"
+                className="rounded-full p-1.5 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]"
                 aria-label="Next Document"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -204,7 +204,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
 
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="flex items-center gap-1.5 rounded p-1.5 text-xs font-medium text-[#aaaaaa] hover:bg-[#1a1a1a] hover:text-white transition-colors"
+            className="flex items-center gap-1.5 rounded p-1.5 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111] transition-colors"
             title={isFullscreen ? '기본 화면으로 전환' : '전체 화면으로 보기'}
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -217,7 +217,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
             href={resolvedUrls.openUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded border border-[#2a2a2a] bg-[#141414] px-2.5 py-1.5 text-xs font-medium text-[#cccccc] hover:border-white hover:text-white transition-colors"
+            className="flex items-center gap-1.5 rounded border border-[#D4D4D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111111] hover:border-[#111111] hover:bg-[#FAFAFA] transition-colors"
             title={t.modal.openNewTab}
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -228,7 +228,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
             <a
               href={resolvedUrls.openUrl}
               download={downloadFileName}
-              className="flex items-center gap-1.5 rounded border border-white bg-white px-2.5 py-1.5 text-xs font-semibold text-black hover:bg-[#e4e4e7] transition-colors"
+              className="flex items-center gap-1.5 rounded border border-[#111111] bg-[#111111] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#27272A] transition-colors"
               title={t.modal.downloadPdf}
             >
               <Download className="h-3.5 w-3.5" />
@@ -238,7 +238,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
 
           <button
             onClick={onClose}
-            className="rounded-full p-2 text-[#888888] hover:bg-[#1a1a1a] hover:text-white transition-colors"
+            className="rounded-full p-2 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111] transition-colors"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -250,7 +250,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
       {hasPrev && (
         <button
           onClick={onPrev}
-          className="hidden sm:flex absolute left-4 top-1/2 z-20 -translate-y-1/2 rounded-full border border-[#2a2a2a] bg-[#141414]/80 p-3 text-white backdrop-blur-md transition-all hover:border-[#555555] hover:bg-[#202020] focus:outline-none"
+          className="hidden sm:flex absolute left-4 top-1/2 z-20 -translate-y-1/2 rounded-full border border-[#E4E4E7] bg-white/90 p-3 text-[#111111] shadow-sm backdrop-blur-md transition-all hover:border-[#111111] hover:bg-[#F4F4F5] focus:outline-none"
           aria-label="Previous Document"
         >
           <ChevronLeft className="h-6 w-6" />
@@ -260,7 +260,7 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
       {hasNext && (
         <button
           onClick={onNext}
-          className="hidden sm:flex absolute right-4 top-1/2 z-20 -translate-y-1/2 rounded-full border border-[#2a2a2a] bg-[#141414]/80 p-3 text-white backdrop-blur-md transition-all hover:border-[#555555] hover:bg-[#202020] focus:outline-none"
+          className="hidden sm:flex absolute right-4 top-1/2 z-20 -translate-y-1/2 rounded-full border border-[#E4E4E7] bg-white/90 p-3 text-[#111111] shadow-sm backdrop-blur-md transition-all hover:border-[#111111] hover:bg-[#F4F4F5] focus:outline-none"
           aria-label="Next Document"
         >
           <ChevronRight className="h-6 w-6" />
@@ -279,30 +279,30 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.97, opacity: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative flex flex-col w-full bg-[#070707] ${
+          className={`relative flex flex-col w-full bg-[#F4F4F5] ${
             isFullscreen
               ? 'flex-1 h-full min-h-0 p-2 sm:p-4'
               : 'shrink-0 h-[60vh] lg:h-auto lg:flex-1 p-3 sm:p-6 lg:p-8'
           }`}
         >
-          <div className="relative flex-1 w-full overflow-hidden rounded-xs border border-[#222222] bg-[#151515] shadow-2xl">
+          <div className="relative flex-1 w-full overflow-hidden rounded-xs border border-[#E4E4E7] bg-white shadow-lg">
             <iframe
               key={`${planning.id}-${resolvedUrls.embedUrl}`}
               src={resolvedUrls.embedUrl}
               title={planning.title}
-              className="h-full w-full border-0 bg-[#1a1a1a]"
+              className="h-full w-full border-0 bg-white"
               allow="autoplay"
             />
           </div>
 
           {/* Mobile Friendly PDF Hint */}
-          <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#777777] sm:hidden">
+          <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#666666] sm:hidden">
             <span className="truncate">{t.modal.mobilePdfHint}</span>
             <a
               href={resolvedUrls.openUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 font-semibold text-white underline"
+              className="shrink-0 font-semibold text-[#111111] underline"
             >
               {t.modal.openNewTab}
             </a>
@@ -311,76 +311,76 @@ export const PlanningModal: React.FC<PlanningModalProps> = ({
 
         {/* Right Info Drawer (Desktop) / Bottom Details (Mobile) */}
         {!isFullscreen && (
-          <div className="w-full border-t border-[#222222] bg-[#111111] p-6 lg:w-96 lg:border-t-0 lg:border-l lg:p-8 flex flex-col justify-between shrink-0">
+          <div className="w-full border-t border-[#E5E5E5] bg-[#FAFAFA] p-6 lg:w-96 lg:border-t-0 lg:border-l lg:p-8 flex flex-col justify-between shrink-0">
             <div className="space-y-6">
               <div>
-                <div className="flex items-center gap-2 text-[11px] font-medium text-[#777777] uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-[11px] font-medium text-[#666666] uppercase tracking-wider">
                   <span>{getCategoryLabel(planning.category, language)}</span>
                   {planning.pageCount && <span>• {planning.pageCount}</span>}
                 </div>
-                <h2 className="mt-1 text-xl font-bold tracking-tight text-white lg:text-2xl">
+                <h2 className="mt-1 text-xl font-bold tracking-tight text-[#111111] lg:text-2xl">
                   {planning.title}
                 </h2>
               </div>
 
               {planning.description && (
-                <p className="text-xs leading-relaxed text-[#999999] whitespace-pre-line border-t border-[#222222] pt-4">
+                <p className="text-xs leading-relaxed text-[#52525B] whitespace-pre-line border-t border-[#E5E5E5] pt-4">
                   {planning.description}
                 </p>
               )}
 
               {/* Document Metadata Matrix */}
-              <div className="space-y-3 border-t border-[#222222] pt-5 text-xs">
-                <div className="text-[10px] uppercase tracking-wider font-medium text-[#666666]">
+              <div className="space-y-3 border-t border-[#E5E5E5] pt-5 text-xs">
+                <div className="text-[10px] uppercase tracking-wider font-medium text-[#71717A]">
                   {t.modal.planningSpecs}
                 </div>
 
-                <div className="flex items-center justify-between text-[#888888]">
-                  <span className="flex items-center gap-2 text-[#666666]">
+                <div className="flex items-center justify-between text-[#52525B]">
+                  <span className="flex items-center gap-2 text-[#71717A]">
                     <Calendar className="h-3.5 w-3.5" />
                     {t.modal.date}
                   </span>
-                  <span className="text-[#dddddd] font-medium">{planning.creationDate}</span>
+                  <span className="text-[#111111] font-medium">{planning.creationDate}</span>
                 </div>
 
                 {planning.documentFormat && (
-                  <div className="flex items-center justify-between text-[#888888]">
-                    <span className="flex items-center gap-2 text-[#666666]">
+                  <div className="flex items-center justify-between text-[#52525B]">
+                    <span className="flex items-center gap-2 text-[#71717A]">
                       <FileText className="h-3.5 w-3.5" />
                       {t.modal.docFormat}
                     </span>
-                    <span className="text-[#dddddd] font-medium">{planning.documentFormat}</span>
+                    <span className="text-[#111111] font-medium">{planning.documentFormat}</span>
                   </div>
                 )}
 
                 {planning.pageCount && (
-                  <div className="flex items-center justify-between text-[#888888]">
-                    <span className="flex items-center gap-2 text-[#666666]">
+                  <div className="flex items-center justify-between text-[#52525B]">
+                    <span className="flex items-center gap-2 text-[#71717A]">
                       <BookOpen className="h-3.5 w-3.5" />
                       {t.modal.pageCount}
                     </span>
-                    <span className="text-[#dddddd] font-medium">{planning.pageCount}</span>
+                    <span className="text-[#111111] font-medium">{planning.pageCount}</span>
                   </div>
                 )}
 
                 {planning.role && (
-                  <div className="flex items-center justify-between text-[#888888]">
-                    <span className="flex items-center gap-2 text-[#666666]">
+                  <div className="flex items-center justify-between text-[#52525B]">
+                    <span className="flex items-center gap-2 text-[#71717A]">
                       <User className="h-3.5 w-3.5" />
                       {t.modal.role}
                     </span>
-                    <span className="text-[#dddddd] font-medium">{planning.role}</span>
+                    <span className="text-[#111111] font-medium">{planning.role}</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-[#888888]">
-                  <span className="text-[#666666]">{t.modal.identifier}</span>
-                  <span className="text-[#dddddd] font-medium">{planning.id}</span>
+                <div className="flex items-center justify-between text-[#52525B]">
+                  <span className="text-[#71717A]">{t.modal.identifier}</span>
+                  <span className="text-[#111111] font-medium">{planning.id}</span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-8 border-t border-[#222222] pt-4 text-center lg:text-left text-[11px] text-[#555555]">
+            <div className="mt-8 border-t border-[#E5E5E5] pt-4 text-center lg:text-left text-[11px] text-[#71717A]">
               {t.modal.keyboardGuide}
             </div>
           </div>

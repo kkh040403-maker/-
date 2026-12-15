@@ -37,20 +37,20 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
   }, [photos, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#101010] text-[#fafafa] px-6 py-12 lg:px-12 lg:py-20">
+    <div className="min-h-screen bg-white text-[#111111] px-6 py-12 lg:px-12 lg:py-20">
       <div className="mx-auto max-w-7xl">
         {/* Page Header */}
-        <div className="flex flex-col justify-between gap-6 border-b border-[#222222] pb-8 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#E5E5E5] pb-8 md:flex-row md:items-end">
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#777777]">
+            <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#666666]">
               <span>{t.photoView.tag}</span>
               <span>•</span>
               <span>{photos.length} {t.photoView.archivedFramesSuffix}</span>
             </div>
-            <h1 className="mt-3 text-3xl font-extrabold font-heading tracking-tight sm:text-5xl">
+            <h1 className="mt-3 text-3xl font-extrabold font-heading tracking-tight text-[#111111] sm:text-5xl">
               {t.photoView.heading}
             </h1>
-            <p className="mt-3 max-w-xl text-xs text-[#888888] sm:text-sm">
+            <p className="mt-3 max-w-xl text-xs text-[#52525B] sm:text-sm">
               {t.photoView.subheading}
             </p>
           </div>
@@ -58,7 +58,7 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
           {isAdmin && onGoToUpload && (
             <button
               onClick={onGoToUpload}
-              className="inline-flex items-center gap-2 border border-white bg-white px-5 py-3 text-xs font-semibold tracking-wider text-black transition-all hover:bg-[#e4e4e7]"
+              className="inline-flex items-center gap-2 border border-[#111111] bg-[#111111] px-5 py-3 text-xs font-semibold tracking-wider text-white transition-all hover:bg-[#27272A]"
             >
               <Plus className="h-4 w-4" />
               <span>{t.photoView.uploadBtn}</span>
@@ -67,7 +67,7 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
         </div>
 
         {/* Filter and View Mode Controls Bar */}
-        <div className="mt-8 flex flex-col gap-4 border-b border-[#1c1c1c] pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-4 border-b border-[#E5E5E5] pb-6 sm:flex-row sm:items-center sm:justify-between">
           {/* Category Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="mr-2 flex items-center gap-1.5 text-xs font-medium text-[#666666]">
@@ -87,12 +87,12 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
                   onClick={() => setSelectedCategory(cat)}
                   className={`rounded-xs px-3.5 py-1.5 text-xs font-medium transition-all ${
                     isSelected
-                      ? 'bg-white text-black font-semibold'
-                      : 'bg-[#181818] text-[#888888] hover:bg-[#222222] hover:text-[#cccccc]'
+                      ? 'bg-[#111111] text-white font-semibold'
+                      : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]'
                   }`}
                 >
                   <span>{localizedLabel}</span>
-                  <span className={`ml-1.5 text-[10px] ${isSelected ? 'text-[#555555]' : 'text-[#555555]'}`}>
+                  <span className={`ml-1.5 text-[10px] ${isSelected ? 'text-white/75' : 'text-[#71717A]'}`}>
                     ({count})
                   </span>
                 </button>
@@ -101,14 +101,14 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
           </div>
 
           {/* View Mode Toggle: Fit (Original Framing) vs Fill (Uniform Grid) */}
-          <div className="flex items-center gap-1 self-start rounded-xs border border-[#242424] bg-[#141414] p-1 text-xs sm:self-auto">
+          <div className="flex items-center gap-1 self-start rounded-xs border border-[#E4E4E7] bg-[#F4F4F5] p-1 text-xs sm:self-auto">
             <button
               type="button"
               onClick={() => setViewMode('fit')}
               className={`flex items-center gap-1.5 rounded-xs px-3 py-1.5 font-medium transition-colors ${
                 viewMode === 'fit'
-                  ? 'bg-white text-black font-semibold shadow-xs'
-                  : 'text-[#888888] hover:text-white'
+                  ? 'bg-[#111111] text-white font-semibold shadow-xs'
+                  : 'text-[#52525B] hover:text-[#111111]'
               }`}
               title={t.photoView.fitMode}
             >
@@ -121,8 +121,8 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
               onClick={() => setViewMode('fill')}
               className={`flex items-center gap-1.5 rounded-xs px-3 py-1.5 font-medium transition-colors ${
                 viewMode === 'fill'
-                  ? 'bg-white text-black font-semibold shadow-xs'
-                  : 'text-[#888888] hover:text-white'
+                  ? 'bg-[#111111] text-white font-semibold shadow-xs'
+                  : 'text-[#52525B] hover:text-[#111111]'
               }`}
               title={t.photoView.fillMode}
             >
@@ -166,57 +166,53 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
                 }}
                 whileHover={{ y: -5, transition: { duration: 0.25, ease: 'easeOut' } }}
                 onClick={() => onSelectPhoto(photo)}
-                className="group relative cursor-pointer overflow-hidden rounded-xs border border-[#202020] bg-[#141414] transition-colors duration-300 hover:border-[#4f4f4f]"
+                className="group relative cursor-pointer overflow-hidden rounded-xs border border-[#E5E5E5] bg-white transition-colors duration-300 hover:border-[#111111]"
               >
                 {/* Photo Image Stage: Fit (no cropping) vs Fill (cover) */}
                 {viewMode === 'fit' ? (
-                  <div className="relative aspect-[4/3] sm:aspect-[4/5] w-full overflow-hidden bg-[#0c0c0c] flex items-center justify-center p-2">
+                  <div className="relative aspect-[4/3] sm:aspect-[4/5] w-full overflow-hidden bg-[#F5F5F7] flex items-center justify-center p-2">
                     {/* Atmospheric ambient backdrop glow */}
                     <div
-                      className="absolute inset-0 bg-cover bg-center blur-2xl opacity-20 scale-125 pointer-events-none"
+                      className="absolute inset-0 bg-cover bg-center blur-2xl opacity-15 scale-125 pointer-events-none"
                       style={{ backgroundImage: `url(${photo.thumbnailUrl || photo.imageUrl})` }}
                     />
                     <img
                       src={photo.thumbnailUrl || photo.imageUrl}
                       alt={photo.title}
                       loading="lazy"
-                      className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02] shadow-xl"
+                      className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02] shadow-md"
                     />
-                    {/* Subtle hover gradient */}
-                    <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#101010]/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
                     {/* Corner Badge */}
                     <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
                       {photo.isSample ? (
-                        <span className="rounded bg-black/70 px-2 py-0.5 text-[10px] font-medium text-[#888888] backdrop-blur-sm border border-white/10">
+                        <span className="rounded border border-[#E4E4E7] bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52525B] backdrop-blur-sm">
                           {t.photoView.sampleBadge}
                         </span>
                       ) : (
-                        <span className="rounded border border-[#3b82f6]/40 bg-[#1e293b]/90 px-2 py-0.5 text-[10px] font-medium text-[#93c5fd] backdrop-blur-sm">
+                        <span className="rounded border border-black/10 bg-[#111111]/90 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                           {t.photoView.originalBadge}
                         </span>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <div className="relative aspect-[4/3] sm:aspect-[4/5] w-full overflow-hidden bg-[#181818]">
+                  <div className="relative aspect-[4/3] sm:aspect-[4/5] w-full overflow-hidden bg-[#F5F5F7]">
                     <img
                       src={photo.thumbnailUrl || photo.imageUrl}
                       alt={photo.title}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
-                    {/* Subtle hover gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101010]/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
                     {/* Corner Badge */}
                     <div className="absolute top-3 right-3 flex items-center gap-1.5">
                       {photo.isSample ? (
-                        <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-[#888888] backdrop-blur-sm">
+                        <span className="rounded border border-[#E4E4E7] bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52525B] backdrop-blur-sm">
                           {t.photoView.sampleBadge}
                         </span>
                       ) : (
-                        <span className="rounded border border-[#3b82f6]/40 bg-[#1e293b]/80 px-2 py-0.5 text-[10px] font-medium text-[#93c5fd] backdrop-blur-sm">
+                        <span className="rounded border border-black/10 bg-[#111111]/90 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                           {t.photoView.originalBadge}
                         </span>
                       )}
@@ -225,27 +221,27 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
                 )}
 
                 {/* Metadata Card Footer */}
-                <div className="p-5">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-[#666666]">
+                <div className="p-5 border-t border-[#F0F0F2]">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[#71717A]">
                     <span>{photo.archiveCode || 'ARCH-P'}</span>
-                    <span className="rounded bg-[#1c1c1c] px-2 py-0.5 text-[#999999]">
+                    <span className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#52525B]">
                       {getCategoryLabel(photo.category, language)}
                     </span>
                   </div>
 
-                  <h3 className="mt-2.5 text-base font-semibold text-[#f0f0f0] group-hover:text-white transition-colors">
+                  <h3 className="mt-2.5 text-base font-semibold text-[#111111] transition-colors">
                     {photo.title}
                   </h3>
 
                   {photo.description && (
-                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#888888]">
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#52525B]">
                       {photo.description}
                     </p>
                   )}
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#1f1f1f] pt-3 text-[11px] text-[#555555]">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#F0F0F2] pt-3 text-[11px] text-[#71717A]">
                     <span>{photo.creationDate}</span>
-                    <span className="flex items-center gap-1 text-[#aaaaaa] opacity-80 group-hover:opacity-100">
+                    <span className="flex items-center gap-1 text-[#111111] font-medium opacity-80 group-hover:opacity-100">
                       <Eye className="h-3 w-3" />
                       <span>{t.photoView.detail}</span>
                     </span>
@@ -256,23 +252,23 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
           </motion.div>
         ) : (
           /* Empty State */
-          <div className="mt-20 flex flex-col items-center justify-center rounded-xs border border-dashed border-[#222222] py-24 text-center">
-            <Camera className="h-10 w-10 text-[#444444]" />
-            <h3 className="mt-4 text-base font-semibold text-white">{t.photoView.emptyHeading}</h3>
-            <p className="mt-2 text-xs text-[#777777] max-w-sm">
+          <div className="mt-20 flex flex-col items-center justify-center rounded-xs border border-dashed border-[#D4D4D8] bg-[#FAFAFA] py-24 text-center">
+            <Camera className="h-10 w-10 text-[#A1A1AA]" />
+            <h3 className="mt-4 text-base font-semibold text-[#111111]">{t.photoView.emptyHeading}</h3>
+            <p className="mt-2 text-xs text-[#666666] max-w-sm">
               {t.photoView.emptyDesc}
             </p>
             {isAdmin && onGoToUpload ? (
               <button
                 onClick={onGoToUpload}
-                className="mt-6 border border-[#333333] bg-[#181818] px-5 py-2.5 text-xs font-medium text-white hover:border-white"
+                className="mt-6 border border-[#111111] bg-[#111111] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#27272A]"
               >
                 {t.photoView.uploadNewBtn}
               </button>
             ) : (
               <button
                 onClick={() => setSelectedCategory('ALL')}
-                className="mt-6 border border-[#333333] px-5 py-2 text-xs font-medium text-[#aaaaaa] hover:text-white"
+                className="mt-6 border border-[#D4D4D8] bg-white px-5 py-2 text-xs font-medium text-[#111111] hover:border-[#111111]"
               >
                 {t.photoView.viewAllBtn}
               </button>

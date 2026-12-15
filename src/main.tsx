@@ -30,11 +30,11 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#101010] text-[#FAFAFA] flex flex-col items-center justify-center p-6 text-center">
-          <div className="max-w-md border border-[#262626] bg-[#141414] p-8 rounded-xs shadow-2xl">
-            <div className="text-xs font-mono tracking-widest text-[#888888]">PORTFOLIO ARCHIVE RECOVERY</div>
-            <h1 className="mt-3 text-xl font-bold text-white">화면을 불러오는 중 문제가 발생했습니다</h1>
-            <p className="mt-2 text-xs text-[#999999] leading-relaxed">
+        <div className="min-h-screen bg-white text-[#111111] flex flex-col items-center justify-center p-6 text-center">
+          <div className="max-w-md border border-[#E5E5E5] bg-[#FAFAFA] p-8 rounded-xs shadow-sm">
+            <div className="text-xs font-mono-archive tracking-widest text-[#71717A]">PORTFOLIO ARCHIVE RECOVERY</div>
+            <h1 className="mt-3 text-xl font-bold text-[#111111]">화면을 불러오는 중 문제가 발생했습니다</h1>
+            <p className="mt-2 text-xs text-[#52525B] leading-relaxed">
               캐시를 재설정하거나 새로고침하여 아카이브를 정상적으로 로드할 수 있습니다.
             </p>
             <div className="mt-6 flex justify-center gap-3">
@@ -46,13 +46,13 @@ class ErrorBoundary extends Component<Props, State> {
                   } catch (e) {}
                   window.location.reload();
                 }}
-                className="border border-[#444444] px-4 py-2 text-xs font-mono text-[#cccccc] hover:border-white hover:text-white"
+                className="border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-mono-archive text-[#52525B] hover:border-[#111111] hover:text-[#111111]"
               >
                 캐시 초기화 후 재시도
               </button>
               <button
                 onClick={() => window.location.reload()}
-                className="border border-white bg-white px-5 py-2 text-xs font-mono font-semibold text-black hover:bg-[#e4e4e7]"
+                className="border border-[#111111] bg-[#111111] px-5 py-2 text-xs font-mono-archive font-semibold text-white hover:bg-[#27272A]"
               >
                 새로고침
               </button>

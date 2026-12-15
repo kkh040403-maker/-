@@ -35,20 +35,20 @@ export const VideoView: React.FC<VideoViewProps> = ({
   }, [videos, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#101010] text-[#fafafa] px-6 py-12 lg:px-12 lg:py-20">
+    <div className="min-h-screen bg-white text-[#111111] px-6 py-12 lg:px-12 lg:py-20">
       <div className="mx-auto max-w-7xl">
         {/* Page Header */}
-        <div className="flex flex-col justify-between gap-6 border-b border-[#222222] pb-8 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#E5E5E5] pb-8 md:flex-row md:items-end">
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#777777]">
+            <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#666666]">
               <span>{t.videoView.tag}</span>
               <span>•</span>
               <span>{videos.length} {t.videoView.archivedReelsSuffix}</span>
             </div>
-            <h1 className="mt-3 text-3xl font-extrabold font-heading tracking-tight sm:text-5xl">
+            <h1 className="mt-3 text-3xl font-extrabold font-heading tracking-tight text-[#111111] sm:text-5xl">
               {t.videoView.heading}
             </h1>
-            <p className="mt-3 max-w-xl text-xs text-[#888888] sm:text-sm">
+            <p className="mt-3 max-w-xl text-xs text-[#52525B] sm:text-sm">
               {t.videoView.subheading}
             </p>
           </div>
@@ -56,7 +56,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
           {isAdmin && onGoToUpload && (
             <button
               onClick={onGoToUpload}
-              className="inline-flex items-center gap-2 border border-white bg-white px-5 py-3 text-xs font-semibold tracking-wider text-black transition-all hover:bg-[#e4e4e7]"
+              className="inline-flex items-center gap-2 border border-[#111111] bg-[#111111] px-5 py-3 text-xs font-semibold tracking-wider text-white transition-all hover:bg-[#27272A]"
             >
               <Plus className="h-4 w-4" />
               <span>{t.videoView.uploadBtn}</span>
@@ -65,7 +65,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="mt-8 flex flex-wrap items-center gap-2 border-b border-[#1c1c1c] pb-6">
+        <div className="mt-8 flex flex-wrap items-center gap-2 border-b border-[#E5E5E5] pb-6">
           <div className="mr-3 flex items-center gap-1.5 text-xs font-medium text-[#666666]">
             <Filter className="h-3.5 w-3.5" />
             <span>{t.videoView.genreLabel}:</span>
@@ -83,12 +83,12 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 onClick={() => setSelectedCategory(cat)}
                 className={`rounded-xs px-3.5 py-1.5 text-xs font-medium transition-all ${
                   isSelected
-                    ? 'bg-white text-black font-semibold'
-                    : 'bg-[#181818] text-[#888888] hover:bg-[#222222] hover:text-[#cccccc]'
+                    ? 'bg-[#111111] text-white font-semibold'
+                    : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]'
                 }`}
               >
                 <span>{localizedLabel}</span>
-                <span className={`ml-1.5 text-[10px] ${isSelected ? 'text-[#555555]' : 'text-[#555555]'}`}>
+                <span className={`ml-1.5 text-[10px] ${isSelected ? 'text-white/75' : 'text-[#71717A]'}`}>
                   ({count})
                 </span>
               </button>
@@ -129,20 +129,20 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 }}
                 whileHover={{ y: -5, transition: { duration: 0.25, ease: 'easeOut' } }}
                 onClick={() => onSelectVideo(video)}
-                className="group relative cursor-pointer overflow-hidden rounded-xs border border-[#202020] bg-[#141414] transition-colors duration-300 hover:border-[#4f4f4f]"
+                className="group relative cursor-pointer overflow-hidden rounded-xs border border-[#E5E5E5] bg-white transition-colors duration-300 hover:border-[#111111]"
               >
                 {/* Video Thumbnail Stage */}
-                <div className="relative aspect-video w-full overflow-hidden bg-black">
+                <div className="relative aspect-video w-full overflow-hidden bg-[#111111]">
                   <img
                     src={video.thumbnailUrl}
                     alt={video.title}
                     loading="lazy"
-                    className="h-full w-full object-cover opacity-85 transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-100"
+                    className="h-full w-full object-cover opacity-90 transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-100"
                   />
 
                   {/* Play Button Icon */}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:border-white group-hover:bg-white group-hover:text-black">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-black/55 text-white backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:border-white group-hover:bg-white group-hover:text-[#111111]">
                       <Play className="h-5 w-5 fill-current translate-x-0.5" />
                     </div>
                   </div>
@@ -150,7 +150,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   {/* Corner Badges */}
                   <div className="absolute top-3 left-3 flex items-center gap-2">
                     {video.resolution && (
-                      <span className="rounded border border-white/20 bg-black/70 px-2 py-0.5 text-[10px] font-medium text-[#cccccc] backdrop-blur-sm">
+                      <span className="rounded border border-white/25 bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                         {video.resolution}
                       </span>
                     )}
@@ -163,11 +163,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
                   <div className="absolute top-3 right-3">
                     {video.isSample ? (
-                      <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-[#888888] backdrop-blur-sm">
+                      <span className="rounded border border-[#E4E4E7] bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52525B] backdrop-blur-sm">
                         {t.videoView.sampleBadge}
                       </span>
                     ) : (
-                      <span className="rounded border border-[#3b82f6]/40 bg-[#1e293b]/80 px-2 py-0.5 text-[10px] font-medium text-[#93c5fd] backdrop-blur-sm">
+                      <span className="rounded border border-black/10 bg-[#111111]/90 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                         {t.videoView.originalBadge}
                       </span>
                     )}
@@ -175,27 +175,27 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </div>
 
                 {/* Video Info Section */}
-                <div className="p-6">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-[#666666]">
+                <div className="p-6 border-t border-[#F0F0F2]">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[#71717A]">
                     <span>{video.archiveCode || 'CINE-V'}</span>
-                    <span className="rounded bg-[#1c1c1c] px-2 py-0.5 text-[#999999]">
+                    <span className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#52525B]">
                       {getCategoryLabel(video.category, language)}
                     </span>
                   </div>
 
-                  <h3 className="mt-2.5 text-lg font-bold text-[#f0f0f0] group-hover:text-white transition-colors">
+                  <h3 className="mt-2.5 text-lg font-bold text-[#111111] transition-colors">
                     {video.title}
                   </h3>
 
                   {video.description && (
-                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#888888]">
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#52525B]">
                       {video.description}
                     </p>
                   )}
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#1f1f1f] pt-3 text-[11px] text-[#555555]">
+                  <div className="mt-5 flex items-center justify-between border-t border-[#F0F0F2] pt-3 text-[11px] text-[#71717A]">
                     <span>{video.creationDate}</span>
-                    <span className="text-[#888888]">
+                    <span className="text-[#52525B]">
                       {video.client || 'DIRECT CINEMA'}
                     </span>
                   </div>
@@ -205,23 +205,23 @@ export const VideoView: React.FC<VideoViewProps> = ({
           </motion.div>
         ) : (
           /* Empty State */
-          <div className="mt-20 flex flex-col items-center justify-center rounded-xs border border-dashed border-[#222222] py-24 text-center">
-            <Film className="h-10 w-10 text-[#444444]" />
-            <h3 className="mt-4 text-base font-semibold text-white">{t.videoView.emptyHeading}</h3>
-            <p className="mt-2 text-xs text-[#777777] max-w-sm">
+          <div className="mt-20 flex flex-col items-center justify-center rounded-xs border border-dashed border-[#D4D4D8] bg-[#FAFAFA] py-24 text-center">
+            <Film className="h-10 w-10 text-[#A1A1AA]" />
+            <h3 className="mt-4 text-base font-semibold text-[#111111]">{t.videoView.emptyHeading}</h3>
+            <p className="mt-2 text-xs text-[#666666] max-w-sm">
               {t.videoView.emptyDesc}
             </p>
             {isAdmin && onGoToUpload ? (
               <button
                 onClick={onGoToUpload}
-                className="mt-6 border border-[#333333] bg-[#181818] px-5 py-2.5 text-xs font-medium text-white hover:border-white"
+                className="mt-6 border border-[#111111] bg-[#111111] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#27272A]"
               >
                 {t.videoView.uploadNewBtn}
               </button>
             ) : (
               <button
                 onClick={() => setSelectedCategory('ALL')}
-                className="mt-6 border border-[#333333] px-5 py-2 text-xs font-medium text-[#aaaaaa] hover:text-white"
+                className="mt-6 border border-[#D4D4D8] bg-white px-5 py-2 text-xs font-medium text-[#111111] hover:border-[#111111]"
               >
                 {t.videoView.viewAllBtn}
               </button>
