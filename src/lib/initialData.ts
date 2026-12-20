@@ -170,17 +170,35 @@ export const INITIAL_PROFILE: ProfileData = {
   location: 'SEOUL, KR / GLOBAL',
   disciplines: [
     'Cinematography & Film Direction',
-    'Architectural & Spatial Photography',
     'High-End Commercial Color Grading',
     'Creative Visual Direction',
+    'Architectural & Spatial Photography',
     'Digital Archive Curation',
   ],
   software: [
     'DaVinci Resolve Studio (Color & Editing)',
     'Adobe Premiere Pro & After Effects',
+    'Blender (Spatial Pre-visualization)',
     'Capture One Pro (Tethered & Raw Workflow)',
     'Hasselblad Phocus & Leica FOTOS',
+  ],
+  videoDisciplines: [
+    'Cinematography & Film Direction',
+    'High-End Commercial Color Grading',
+    'Creative Visual Direction',
+  ],
+  videoTools: [
+    'DaVinci Resolve Studio (Color & Editing)',
+    'Adobe Premiere Pro & After Effects',
     'Blender (Spatial Pre-visualization)',
+  ],
+  photoDisciplines: [
+    'Architectural & Spatial Photography',
+    'Digital Archive Curation',
+  ],
+  photoTools: [
+    'Capture One Pro (Tethered & Raw Workflow)',
+    'Hasselblad Phocus & Leica FOTOS',
   ],
   exhibitions: [
     { year: '2025', title: 'Monolith: Shadows in Silence', roleOrPlace: 'Solo Photography Exhibition, Seoul' },

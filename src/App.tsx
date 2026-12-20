@@ -179,6 +179,10 @@ export default function App() {
               <AboutView
                 profile={profile}
                 isAdmin={isAdmin}
+                videoCount={videos.length}
+                planningCount={plannings.length}
+                photoCount={photos.length}
+                onSelectTab={handleSelectTab}
                 onGoToEditProfile={() => handleSelectTab('ADMIN')}
               />
             )}

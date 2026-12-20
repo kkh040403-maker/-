@@ -1,12 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { PhotoItem, VideoItem, PlanningItem, CustomCategories, CategorySection, ProfileData } from '../types';
+import { PhotoItem, VideoItem, PlanningItem, CustomCategories, CategorySection, ProfileData, ProcessStep } from '../types';
 import { uploadMediaFile } from '../lib/firebase';
 import {
   DEFAULT_PHOTO_CATEGORIES,
   DEFAULT_VIDEO_CATEGORIES,
   DEFAULT_PLANNING_CATEGORIES,
 } from '../lib/store';
-import { useLanguage, getCategoryLabel } from '../lib/i18n';
+import { useLanguage, getCategoryLabel, translations } from '../lib/i18n';
+import { getSplitProfileParts } from '../lib/profileParts';
 import {
   Lock,
   Unlock,
@@ -219,15 +220,41 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [editingPlanningCustomCat, setEditingPlanningCustomCat] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
-  // About Form State
+  // About Form State (split Video / Photo parts with legacy fallback)
+  const initialSplitParts = getSplitProfileParts(profile);
+  const defaultVideoSteps: ProcessStep[] = translations.ko.aboutView.videoSteps.map((s) => ({
+    title: s.title,
+    description: s.desc,
+  }));
+  const defaultPhotoSteps: ProcessStep[] = translations.ko.aboutView.photoSteps.map((s) => ({
+    title: s.title,
+    description: s.desc,
+  }));
+
   const [aboutForm, setAboutForm] = useState({
     name: profile.name,
     title: profile.title,
     bio: profile.bio,
     email: profile.email,
     location: profile.location,
-    disciplinesStr: profile.disciplines.join('\n'),
-    softwareStr: profile.software.join('\n'),
+    videoDisciplinesStr: initialSplitParts.videoDisciplines.join('\n'),
+    videoToolsStr: initialSplitParts.videoTools.join('\n'),
+    photoDisciplinesStr: initialSplitParts.photoDisciplines.join('\n'),
+    photoToolsStr: initialSplitParts.photoTools.join('\n'),
+    videoProcessSteps:
+      profile.videoProcessSteps && profile.videoProcessSteps.length > 0
+        ? profile.videoProcessSteps.map((s, i) => ({
+            title: s.title || defaultVideoSteps[i]?.title || '',
+            description: s.description ?? defaultVideoSteps[i]?.description ?? '',
+          }))
+        : defaultVideoSteps,
+    photoProcessSteps:
+      profile.photoProcessSteps && profile.photoProcessSteps.length > 0
+        ? profile.photoProcessSteps.map((s, i) => ({
+            title: s.title || defaultPhotoSteps[i]?.title || '',
+            description: s.description ?? defaultPhotoSteps[i]?.description ?? '',
+          }))
+        : defaultPhotoSteps,
     exhibitionsStr: profile.exhibitions
       .map((e) => `${e.year} | ${e.title} | ${e.roleOrPlace}`)
       .join('\n'),
@@ -526,15 +553,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
   // Save About Profile
   const handleAboutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const disciplines = aboutForm.disciplinesStr
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const parseLines = (raw: string) =>
+      raw
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
 
-    const software = aboutForm.softwareStr
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const videoDisciplines = parseLines(aboutForm.videoDisciplinesStr);
+    const videoTools = parseLines(aboutForm.videoToolsStr);
+    const photoDisciplines = parseLines(aboutForm.photoDisciplinesStr);
+    const photoTools = parseLines(aboutForm.photoToolsStr);
+
+    const disciplines = [...videoDisciplines, ...photoDisciplines];
+    const software = [...videoTools, ...photoTools];
 
     const exhibitions = aboutForm.exhibitionsStr
       .split('\n')
@@ -548,6 +579,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
       })
       .filter((e) => e.title);
 
+    const videoProcessSteps: ProcessStep[] = aboutForm.videoProcessSteps.map((step) => ({
+      title: step.title.trim(),
+      description: step.description.trim(),
+    }));
+    const photoProcessSteps: ProcessStep[] = aboutForm.photoProcessSteps.map((step) => ({
+      title: step.title.trim(),
+      description: step.description.trim(),
+    }));
+
     try {
       await onUpdateProfile({
         name: aboutForm.name.trim(),
@@ -557,9 +597,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
         location: aboutForm.location.trim(),
         disciplines,
         software,
+        videoDisciplines,
+        videoTools,
+        photoDisciplines,
+        photoTools,
+        videoProcessSteps,
+        photoProcessSteps,
         exhibitions,
       });
-      showFeedback('success', 'ABOUT 프로필 및 소개 정보가 성공적으로 업데이트되었습니다.');
+      showFeedback('success', 'ABOUT 프로필 및 영상/사진 파트 정보가 성공적으로 업데이트되었습니다.');
     } catch (err) {
       showFeedback('error', '프로필 업데이트 중 오류가 발생했습니다.');
     }
@@ -2002,29 +2048,139 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                <div>
-                  <label className="block font-mono-archive text-[11px] text-[#52525B] uppercase tracking-wider">
-                    작업 분야 (줄 단위로 구분)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={aboutForm.disciplinesStr}
-                    onChange={(e) => setAboutForm({ ...aboutForm, disciplinesStr: e.target.value })}
-                    className="mt-1.5 w-full rounded-xs border border-[#D4D4D8] bg-white p-3 font-mono-archive text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
+              {/* Video Part */}
+              <div className="space-y-5 border-t border-[#E5E5E5] pt-6">
+                <div className="text-xs font-semibold text-[#111111]">
+                  01 · 영상 제작 과정 (Video Production Process)
                 </div>
 
-                <div>
-                  <label className="block font-mono-archive text-[11px] text-[#52525B] uppercase tracking-wider">
-                    사용 프로그램 및 장비 (줄 단위로 구분)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={aboutForm.softwareStr}
-                    onChange={(e) => setAboutForm({ ...aboutForm, softwareStr: e.target.value })}
-                    className="mt-1.5 w-full rounded-xs border border-[#D4D4D8] bg-white p-3 font-mono-archive text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {aboutForm.videoProcessSteps.map((step, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xs border border-[#E4E4E7] bg-white p-4 space-y-2.5"
+                    >
+                      <div className="font-mono-archive text-[10px] font-semibold text-[#71717A]">
+                        STEP 0{idx + 1}
+                      </div>
+                      <input
+                        type="text"
+                        value={step.title}
+                        onChange={(e) => {
+                          const next = [...aboutForm.videoProcessSteps];
+                          next[idx] = { ...next[idx], title: e.target.value };
+                          setAboutForm({ ...aboutForm, videoProcessSteps: next });
+                        }}
+                        placeholder="단계 제목"
+                        className="w-full rounded-xs border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                      />
+                      <textarea
+                        rows={3}
+                        value={step.description}
+                        onChange={(e) => {
+                          const next = [...aboutForm.videoProcessSteps];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setAboutForm({ ...aboutForm, videoProcessSteps: next });
+                        }}
+                        placeholder="이 단계에 대한 설명을 입력하세요."
+                        className="w-full rounded-xs border border-[#D4D4D8] bg-white p-2.5 text-xs leading-relaxed text-[#111111] placeholder-[#A1A1AA] focus:border-[#111111] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#52525B] uppercase tracking-wider">
+                      영상 담당 분야 (줄 단위로 구분)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aboutForm.videoDisciplinesStr}
+                      onChange={(e) => setAboutForm({ ...aboutForm, videoDisciplinesStr: e.target.value })}
+                      className="mt-1.5 w-full rounded-xs border border-[#D4D4D8] bg-white p-3 font-mono-archive text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#52525B] uppercase tracking-wider">
+                      영상 프로그램 및 장비 (줄 단위로 구분)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aboutForm.videoToolsStr}
+                      onChange={(e) => setAboutForm({ ...aboutForm, videoToolsStr: e.target.value })}
+                      className="mt-1.5 w-full rounded-xs border border-[#D4D4D8] bg-white p-3 font-mono-archive text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Photo Part */}
+              <div className="space-y-5 border-t border-[#E5E5E5] pt-6">
+                <div className="text-xs font-semibold text-[#111111]">
+                  02 · 사진 제작 과정 (Photography Production Process)
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {aboutForm.photoProcessSteps.map((step, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xs border border-[#E4E4E7] bg-white p-4 space-y-2.5"
+                    >
+                      <div className="font-mono-archive text-[10px] font-semibold text-[#71717A]">
+                        STEP 0{idx + 1}
+                      </div>
+                      <input
+                        type="text"
+                        value={step.title}
+                        onChange={(e) => {
+                          const next = [...aboutForm.photoProcessSteps];
+                          next[idx] = { ...next[idx], title: e.target.value };
+                          setAboutForm({ ...aboutForm, photoProcessSteps: next });
+                        }}
+                        placeholder="단계 제목"
+                        className="w-full rounded-xs border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                      />
+                      <textarea
+                        rows={3}
+                        value={step.description}
+                        onChange={(e) => {
+                          const next = [...aboutForm.photoProcessSteps];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setAboutForm({ ...aboutForm, photoProcessSteps: next });
+                        }}
+                        placeholder="이 단계에 대한 설명을 입력하세요."
+                        className="w-full rounded-xs border border-[#D4D4D8] bg-white p-2.5 text-xs leading-relaxed text-[#111111] placeholder-[#A1A1AA] focus:border-[#111111] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#52525B] uppercase tracking-wider">
+                      사진 담당 분야 (줄 단위로 구분)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aboutForm.photoDisciplinesStr}
+                      onChange={(e) => setAboutForm({ ...aboutForm, photoDisciplinesStr: e.target.value })}
+                      className="mt-1.5 w-full rounded-xs border border-[#D4D4D8] bg-white p-3 font-mono-archive text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-archive text-[11px] text-[#52525B] uppercase tracking-wider">
+                      사진 프로그램 및 장비 (줄 단위로 구분)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aboutForm.photoToolsStr}
+                      onChange={(e) => setAboutForm({ ...aboutForm, photoToolsStr: e.target.value })}
+                      className="mt-1.5 w-full rounded-xs border border-[#D4D4D8] bg-white p-3 font-mono-archive text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 

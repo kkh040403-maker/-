@@ -169,18 +169,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-span-4 lg:justify-end">
               <button
-                onClick={() => onSelectTab('PHOTO')}
-                className="group flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-5 py-3.5 text-xs font-semibold text-white transition-all hover:bg-[#27272A] whitespace-nowrap shrink-0"
-              >
-                <span>{t.home.explorePhoto}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </button>
-              <button
                 onClick={() => onSelectTab('VIDEO')}
-                className="group flex items-center justify-center gap-2 border border-[#D4D4D8] bg-white px-5 py-3.5 text-xs font-semibold text-[#111111] transition-all hover:border-[#111111] hover:bg-[#FAFAFA] whitespace-nowrap shrink-0"
+                className="group flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-5 py-3.5 text-xs font-semibold text-white transition-all hover:bg-[#27272A] whitespace-nowrap shrink-0"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{t.home.watchCinema}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 onClick={() => onSelectTab('PLANNING')}
@@ -188,6 +182,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               >
                 <FileText className="h-3.5 w-3.5" />
                 <span>{t.home.explorePlanning}</span>
+              </button>
+              <button
+                onClick={() => onSelectTab('PHOTO')}
+                className="group flex items-center justify-center gap-2 border border-[#D4D4D8] bg-white px-5 py-3.5 text-xs font-semibold text-[#111111] transition-all hover:border-[#111111] hover:bg-[#FAFAFA] whitespace-nowrap shrink-0"
+              >
+                <span>{t.home.explorePhoto}</span>
               </button>
             </div>
           </div>
@@ -201,17 +201,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span className="text-xs font-normal text-[#666666]">{t.home.works}</span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => onSelectTab('PHOTO')}
-              className="text-left group focus:outline-none"
-            >
-              <span className="text-[#666666] group-hover:text-[#111111] transition-colors block text-[11px] font-medium tracking-wider">{t.home.stillPhotography}</span>
-              <div className="mt-1.5 flex items-baseline gap-1 text-[#111111] font-bold text-base tracking-tight tabular-nums">
-                {photos.length.toString().padStart(2, '0')}
-                <span className="text-xs font-normal text-[#666666]">{t.home.frames}</span>
-              </div>
-            </button>
             <button
               type="button"
               onClick={() => onSelectTab('VIDEO')}
@@ -234,105 +223,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span className="text-xs font-normal text-[#666666]">{t.home.docs}</span>
               </div>
             </button>
+            <button
+              type="button"
+              onClick={() => onSelectTab('PHOTO')}
+              className="text-left group focus:outline-none"
+            >
+              <span className="text-[#666666] group-hover:text-[#111111] transition-colors block text-[11px] font-medium tracking-wider">{t.home.stillPhotography}</span>
+              <div className="mt-1.5 flex items-baseline gap-1 text-[#111111] font-bold text-base tracking-tight tabular-nums">
+                {photos.length.toString().padStart(2, '0')}
+                <span className="text-xs font-normal text-[#666666]">{t.home.frames}</span>
+              </div>
+            </button>
             <div className="col-span-2 sm:col-span-1">
               <span className="text-[#666666] block text-[11px] font-medium tracking-wider">{t.home.monochrome}</span>
               <div className="mt-1.5 text-[#111111] font-bold text-base tracking-tight">
                 4K UHD / RAW
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Recent Photos Showcase */}
-      <section className="px-6 py-20 lg:px-12 border-b border-[#E5E5E5]">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-end justify-between">
-            <div>
-              <div className="text-xs font-medium text-[#666666] tracking-wider">
-                {t.home.recentPhotosTitle}
-              </div>
-              <h2 className="mt-2 text-2xl font-bold font-heading tracking-tight text-[#111111] lg:text-3xl">
-                {t.home.recentPhotosHeading}
-              </h2>
-            </div>
-            <button
-              onClick={() => onSelectTab('PHOTO')}
-              className="hidden sm:flex items-center gap-2 text-xs font-medium text-[#52525B] hover:text-[#111111] transition-colors"
-            >
-              <span>{t.home.viewAllPhotos} ({photos.length})</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Photo Grid with Staggered Cascade */}
-          <motion.div
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: { staggerChildren: 0.08, delayChildren: 0.1 },
-              },
-            }}
-            initial="hidden"
-            animate="visible"
-            className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {recentPhotos.map((photo) => (
-              <motion.div
-                key={photo.id}
-                variants={{
-                  hidden: { opacity: 0, y: 16 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.45, ease: [0.215, 0.61, 0.355, 1] },
-                  },
-                }}
-                whileHover={{ y: -5, transition: { duration: 0.2 } }}
-                onClick={() => onSelectPhoto(photo)}
-                className="group relative cursor-pointer overflow-hidden rounded-xs border border-[#E5E5E5] bg-white transition-colors hover:border-[#111111]"
-              >
-                <div className="relative aspect-[4/3] sm:aspect-[4/5] w-full overflow-hidden bg-[#F5F5F7] flex items-center justify-center p-1.5">
-                  <div
-                    className="absolute inset-0 bg-cover bg-center blur-xl opacity-15 scale-125 pointer-events-none"
-                    style={{ backgroundImage: `url(${photo.thumbnailUrl || photo.imageUrl})` }}
-                  />
-                  <img
-                    src={photo.thumbnailUrl || photo.imageUrl}
-                    alt={photo.title}
-                    loading="lazy"
-                    className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-105 shadow-md"
-                  />
-                </div>
-                <div className="p-4 border-t border-[#F0F0F2]">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-[#71717A]">
-                    <span>{photo.archiveCode || 'ARCH-P'}</span>
-                    <span>{getCategoryLabel(photo.category, language)}</span>
-                  </div>
-                  <h3 className="mt-1.5 truncate text-sm font-semibold text-[#111111]">
-                    {photo.title}
-                  </h3>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#71717A]">
-                    <span>{photo.creationDate}</span>
-                    <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-[#111111] font-medium">
-                      <Eye className="h-3 w-3" />
-                      {t.home.view}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          <div className="mt-8 text-center sm:hidden">
-            <button
-              onClick={() => onSelectTab('PHOTO')}
-              className="inline-flex items-center gap-2 border border-[#D4D4D8] bg-white px-6 py-3 text-xs font-medium text-[#111111]"
-            >
-              <span>{t.home.viewAllPhotos}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
       </section>
@@ -430,11 +337,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </motion.div>
             ))}
           </motion.div>
+
+          <div className="mt-8 text-center sm:hidden">
+            <button
+              onClick={() => onSelectTab('VIDEO')}
+              className="inline-flex items-center gap-2 border border-[#D4D4D8] bg-white px-6 py-3 text-xs font-medium text-[#111111]"
+            >
+              <span>{t.home.viewAllVideos}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Recent Planning & Notes Showcase */}
-      <section className="px-6 py-20 lg:px-12">
+      <section className="px-6 py-20 lg:px-12 border-b border-[#E5E5E5]">
         <div className="mx-auto max-w-7xl">
           <div className="flex items-end justify-between">
             <div>
@@ -520,6 +437,99 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="inline-flex items-center gap-2 border border-[#D4D4D8] bg-white px-6 py-3 text-xs font-medium text-[#111111]"
             >
               <span>{t.home.viewAllPlanning}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Photos Showcase */}
+      <section className="px-6 py-20 lg:px-12">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="text-xs font-medium text-[#666666] tracking-wider">
+                {t.home.recentPhotosTitle}
+              </div>
+              <h2 className="mt-2 text-2xl font-bold font-heading tracking-tight text-[#111111] lg:text-3xl">
+                {t.home.recentPhotosHeading}
+              </h2>
+            </div>
+            <button
+              onClick={() => onSelectTab('PHOTO')}
+              className="hidden sm:flex items-center gap-2 text-xs font-medium text-[#52525B] hover:text-[#111111] transition-colors"
+            >
+              <span>{t.home.viewAllPhotos} ({photos.length})</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Photo Grid with Staggered Cascade */}
+          <motion.div
+            variants={{
+              hidden: { opacity: 0 },
+              visible: {
+                opacity: 1,
+                transition: { staggerChildren: 0.08, delayChildren: 0.1 },
+              },
+            }}
+            initial="hidden"
+            animate="visible"
+            className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {recentPhotos.map((photo) => (
+              <motion.div
+                key={photo.id}
+                variants={{
+                  hidden: { opacity: 0, y: 16 },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.45, ease: [0.215, 0.61, 0.355, 1] },
+                  },
+                }}
+                whileHover={{ y: -5, transition: { duration: 0.2 } }}
+                onClick={() => onSelectPhoto(photo)}
+                className="group relative cursor-pointer overflow-hidden rounded-xs border border-[#E5E5E5] bg-white transition-colors hover:border-[#111111]"
+              >
+                <div className="relative aspect-[4/3] sm:aspect-[4/5] w-full overflow-hidden bg-[#F5F5F7] flex items-center justify-center p-1.5">
+                  <div
+                    className="absolute inset-0 bg-cover bg-center blur-xl opacity-15 scale-125 pointer-events-none"
+                    style={{ backgroundImage: `url(${photo.thumbnailUrl || photo.imageUrl})` }}
+                  />
+                  <img
+                    src={photo.thumbnailUrl || photo.imageUrl}
+                    alt={photo.title}
+                    loading="lazy"
+                    className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-105 shadow-md"
+                  />
+                </div>
+                <div className="p-4 border-t border-[#F0F0F2]">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[#71717A]">
+                    <span>{photo.archiveCode || 'ARCH-P'}</span>
+                    <span>{getCategoryLabel(photo.category, language)}</span>
+                  </div>
+                  <h3 className="mt-1.5 truncate text-sm font-semibold text-[#111111]">
+                    {photo.title}
+                  </h3>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#71717A]">
+                    <span>{photo.creationDate}</span>
+                    <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-[#111111] font-medium">
+                      <Eye className="h-3 w-3" />
+                      {t.home.view}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+
+          <div className="mt-8 text-center sm:hidden">
+            <button
+              onClick={() => onSelectTab('PHOTO')}
+              className="inline-flex items-center gap-2 border border-[#D4D4D8] bg-white px-6 py-3 text-xs font-medium text-[#111111]"
+            >
+              <span>{t.home.viewAllPhotos}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

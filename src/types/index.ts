@@ -67,6 +67,11 @@ export interface CustomCategories {
 
 export type CategorySection = 'photo' | 'video' | 'planning';
 
+export interface ProcessStep {
+  title: string;
+  description: string;
+}
+
 export interface ProfileData {
   name: string;
   title: string;
@@ -75,6 +80,12 @@ export interface ProfileData {
   location: string;
   disciplines: string[];
   software: string[];
+  videoDisciplines?: string[];
+  videoTools?: string[];
+  photoDisciplines?: string[];
+  photoTools?: string[];
+  videoProcessSteps?: ProcessStep[];
+  photoProcessSteps?: ProcessStep[];
   exhibitions: {
     year: string;
     title: string;

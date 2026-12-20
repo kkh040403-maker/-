@@ -165,17 +165,81 @@ export const translations = {
     },
     // About View
     aboutView: {
-      tag: '아키비스트 프로필 // 05',
-      editProfile: '프로필 수정 (ADMIN)',
+      tag: '프로필',
+      editProfile: '프로필 수정',
       base: '활동 거점',
-      philosophyTag: '작가 철학 및 성명 (STATEMENT & PHILOSOPHY)',
-      disciplinesTag: '전문 작업 분야 (DISCIPLINES & SERVICES)',
-      workflowTag: '제작 툴 및 워크플로우 (TOOLS & WORKFLOW)',
-      exhibitionsTag: '전시 및 주요 프로젝트 (EXHIBITIONS & PROJECTS)',
-      collabTag: '협업 및 프로젝트 문의 (COLLABORATION & INQUIRIES)',
+      philosophyTag: '소개 및 작업 철학',
+      processTag: '작업 프로세스 및 영역',
+      processHeading: '기획에서 영상과 사진 기록까지',
+      processDesc:
+        '이야기의 구조를 설계하는 기획 단계부터 화면의 리듬을 만드는 영상, 한 프레임으로 여운을 남기는 사진까지 전 과정을 연결해 작업합니다.',
+      step1Title: '기획 & 시나리오',
+      step1Subtitle: 'Development & Script',
+      step1Desc:
+        '프로젝트의 출발점이 되는 콘셉트 리서치, 시나리오, 트리트먼트, 작가 노트를 문서화해 작품의 방향성과 서사 구조를 단단하게 설계합니다.',
+      step1Deliverables: '시나리오 · 트리트먼트 · 작가 노트 · 기획서',
+      step1Link: '기획 작품 보기',
+      step2Title: '영상 연출 & 촬영',
+      step2Subtitle: 'Directing & Cinematography',
+      step2Desc:
+        '기획된 서사를 공간·조명·카메라 움직임으로 시각화하고, 편집과 색보정·사운드 호흡까지 완성도 있게 이끌어 하나의 영상 작품으로 구현합니다.',
+      step2Deliverables: '단편 연출 · 촬영 · 편집 · 컬러 그레이딩',
+      step2Link: '영상 작품 보기',
+      step3Title: '사진 & 시각 기록',
+      step3Subtitle: 'Still Photography & Archive',
+      step3Desc:
+        '결정적인 빛과 순간, 현장 스틸과 공간의 밀도를 포착해 고해상도 사진 시리즈로 정리하며 일관된 시각 아카이브를 구축합니다.',
+      step3Deliverables: '스틸 사진 · 공간 기록 · 인물 · 아카이브',
+      step3Link: '사진 작품 보기',
+      disciplinesTag: '전문 작업 분야',
+      workflowTag: '제작 툴 및 환경',
+      videoPartTitle: '영상 제작 과정',
+      videoPartSubtitle: 'Video Production Process',
+      photoPartTitle: '사진 제작 과정',
+      photoPartSubtitle: 'Photography Production Process',
+      videoSteps: [
+        {
+          title: '기획 & 시나리오 구성',
+          desc: '콘셉트 리서치, 트리트먼트, 시나리오와 작가 노트를 작성해 이야기의 구조와 방향성을 설계합니다.',
+        },
+        {
+          title: '제작 관리 & 스태프·배우 섭외',
+          desc: '촬영 일정과 예산을 수립하고, 작품의 톤에 맞는 스태프·배우와 로케이션을 섭외하고 조율합니다.',
+        },
+        {
+          title: '영상 연출 & 촬영',
+          desc: '공간·조명·카메라 움직임을 설계해 계획된 서사를 현장 연출과 촬영으로 시각화합니다.',
+        },
+        {
+          title: '후반 작업 & 편집',
+          desc: '컷 편집, 컬러 그레이딩, 사운드 믹싱으로 호흡과 완성도를 다듬어 최종 작품을 완성합니다.',
+        },
+      ],
+      photoSteps: [
+        {
+          title: '자체 기획 & 외부 프로젝트 수주',
+          desc: '개인 창작 시리즈를 기획하거나 외부 프로젝트의 촬영 목적과 방향성을 조율합니다.',
+        },
+        {
+          title: '시각 자료 조사 & 참고 자료 분석',
+          desc: '무드보드와 레퍼런스, 빛·공간의 사례를 분석해 일관된 톤과 시각적 기준을 정리합니다.',
+        },
+        {
+          title: '사진 촬영',
+          desc: '결정적인 빛과 순간, 공간과 인물의 밀도를 포착해 의도한 프레임을 정밀하게 기록합니다.',
+        },
+        {
+          title: '후반 작업 & 보정',
+          desc: '셀렉트, 톤·색감 보정과 규격화를 거쳐 고해상도 사진 시리즈로 완성합니다.',
+        },
+      ],
+      partDisciplines: '담당 분야',
+      partTools: '사용 프로그램 및 장비',
+      exhibitionsTag: '전시 및 주요 이력',
+      collabTag: '협업 및 문의',
       collabHeading: '새로운 프로젝트 문의하기',
       collabDesc:
-        '촬영 의뢰, 상업 광고 연출, 전시 기획 및 아카이브 프린트 문의는 아래 이메일로 연락 바랍니다.',
+        '촬영 의뢰, 영상 연출·기획 협업, 전시 및 프린트 문의는 아래 이메일로 편하게 연락해 주세요.',
       sendEmail: '이메일 보내기',
       copy: '복사',
       copied: '복사됨',
@@ -347,20 +411,84 @@ export const translations = {
     },
     // About View
     aboutView: {
-      tag: 'ARCHIVIST PROFILE // 05',
-      editProfile: 'EDIT PROFILE (ADMIN)',
-      base: 'BASE',
-      philosophyTag: 'STATEMENT & PHILOSOPHY',
-      disciplinesTag: 'DISCIPLINES & SERVICES',
-      workflowTag: 'PRODUCTION WORKFLOW & TOOLS',
-      exhibitionsTag: 'EXHIBITIONS & SELECTED PROJECTS',
-      collabTag: 'COLLABORATION & INQUIRIES',
-      collabHeading: "LET'S INITIATE A PROJECT",
+      tag: 'Profile',
+      editProfile: 'Edit Profile',
+      base: 'Base',
+      philosophyTag: 'Statement & Approach',
+      processTag: 'Production Workflow',
+      processHeading: 'From Concept to Moving & Still Image',
+      processDesc:
+        'Working seamlessly across narrative planning, cinematography, and still photography to build cohesive visual projects from first draft to final frame.',
+      step1Title: 'Planning & Script',
+      step1Subtitle: 'Development & Script',
+      step1Desc:
+        'Structuring the core narrative through concept research, screenplays, treatments, and artist notes that anchor every visual decision.',
+      step1Deliverables: 'Screenplay · Treatment · Artist Notes · Deck',
+      step1Link: 'View Planning',
+      step2Title: 'Video & Directing',
+      step2Subtitle: 'Directing & Cinematography',
+      step2Desc:
+        'Translating written ideas into space, lighting, and camera movement, carrying each project through editing, color grading, and sound rhythm.',
+      step2Deliverables: 'Directing · Cinematography · Editing · Grading',
+      step2Link: 'View Videos',
+      step3Title: 'Photo & Archive',
+      step3Subtitle: 'Still Photography & Archive',
+      step3Desc:
+        'Capturing decisive light, on-set stills, and architectural atmosphere as curated high-resolution series and lasting visual archives.',
+      step3Deliverables: 'Stills · Space · Portraits · Print Archive',
+      step3Link: 'View Photos',
+      disciplinesTag: 'Core Disciplines',
+      workflowTag: 'Tools & Environment',
+      videoPartTitle: 'Video Production Process',
+      videoPartSubtitle: 'Video & Cinematography',
+      photoPartTitle: 'Photography Production Process',
+      photoPartSubtitle: 'Photography & Still Archive',
+      videoSteps: [
+        {
+          title: 'Planning & Scenario',
+          desc: 'Structuring the core concept, treatment, screenplay, and artist notes to define narrative direction.',
+        },
+        {
+          title: 'Production Management & Casting',
+          desc: 'Scheduling, budgeting, and coordinating crew, cast, and locations aligned with the project tone.',
+        },
+        {
+          title: 'Directing & Cinematography',
+          desc: 'Translating the written story into space, lighting, and camera movement on set.',
+        },
+        {
+          title: 'Post-Production & Editing',
+          desc: 'Refining rhythm and atmosphere through editing, color grading, and sound mixing.',
+        },
+      ],
+      photoSteps: [
+        {
+          title: 'Original Planning & Commissions',
+          desc: 'Initiating personal series or aligning goals and creative briefs for commissioned shoots.',
+        },
+        {
+          title: 'Visual Research & Reference Analysis',
+          desc: 'Studying moodboards, lighting, and spatial references to establish a cohesive visual standard.',
+        },
+        {
+          title: 'Photography Shoot',
+          desc: 'Capturing decisive light, moments, and spatial atmosphere with precision on location or in studio.',
+        },
+        {
+          title: 'Post-Production & Retouching',
+          desc: 'Selecting, color-grading, and archiving final frames into a polished high-resolution series.',
+        },
+      ],
+      partDisciplines: 'Disciplines',
+      partTools: 'Tools & Gear',
+      exhibitionsTag: 'Exhibitions & Selected Projects',
+      collabTag: 'Collaboration & Inquiries',
+      collabHeading: 'Start a Project Together',
       collabDesc:
-        'For photographic commissions, cinema directing, exhibition curation, and archival prints, inquiries are welcome via email.',
-      sendEmail: 'SEND EMAIL',
-      copy: 'COPY',
-      copied: 'COPIED',
+        'For directing, filming, planning collaborations, exhibitions, or print inquiries, feel free to reach out via email.',
+      sendEmail: 'Send Email',
+      copy: 'Copy',
+      copied: 'Copied',
     },
     // Modals
     modal: {

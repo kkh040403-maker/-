@@ -69,18 +69,10 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab, isAdmin }) => {
               </li>
               <li>
                 <button
-                  onClick={() => onSelectTab('PHOTO')}
-                  className="hover:text-[#111111] transition-colors"
-                >
-                  02 / {t.nav.photo}
-                </button>
-              </li>
-              <li>
-                <button
                   onClick={() => onSelectTab('VIDEO')}
                   className="hover:text-[#111111] transition-colors"
                 >
-                  03 / {t.nav.video}
+                  02 / {t.nav.video}
                 </button>
               </li>
               <li>
@@ -88,7 +80,15 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab, isAdmin }) => {
                   onClick={() => onSelectTab('PLANNING')}
                   className="hover:text-[#111111] transition-colors"
                 >
-                  04 / {t.nav.planning}
+                  03 / {t.nav.planning}
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onSelectTab('PHOTO')}
+                  className="hover:text-[#111111] transition-colors"
+                >
+                  04 / {t.nav.photo}
                 </button>
               </li>
               <li>

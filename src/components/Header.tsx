@@ -23,9 +23,9 @@ export const Header: React.FC<HeaderProps> = ({
   // 5 primary public navigation tabs
   const navItems: { tab: PageTab; label: string }[] = [
     { tab: 'HOME', label: t.nav.home },
-    { tab: 'PHOTO', label: t.nav.photo },
     { tab: 'VIDEO', label: t.nav.video },
     { tab: 'PLANNING', label: t.nav.planning },
+    { tab: 'PHOTO', label: t.nav.photo },
     { tab: 'ABOUT', label: t.nav.about },
   ];
 
