@@ -20,11 +20,13 @@ export default function App() {
   const {
     currentUser,
     isAdmin,
+    isGoogleAdmin,
     photos,
     videos,
     plannings,
     customCategories,
     profile,
+    inquiries,
     loading,
     syncStatus,
     loginWithGoogle,
@@ -42,6 +44,9 @@ export default function App() {
     addCustomCategory,
     removeCustomCategory,
     updateProfile,
+    submitInquiry,
+    updateInquiryStatus,
+    deleteInquiry,
     resetToSampleData,
   } = useArchiveStore();
 
@@ -154,6 +159,8 @@ export default function App() {
                 onSelectPhoto={(photo) => setSelectedPhoto(photo)}
                 onGoToUpload={() => handleSelectTab('ADMIN')}
                 isAdmin={isAdmin}
+                contactEmail={profile.email}
+                onSubmitInquiry={submitInquiry}
               />
             )}
 
@@ -163,6 +170,8 @@ export default function App() {
                 onSelectVideo={(video) => setSelectedVideo(video)}
                 onGoToUpload={() => handleSelectTab('ADMIN')}
                 isAdmin={isAdmin}
+                contactEmail={profile.email}
+                onSubmitInquiry={submitInquiry}
               />
             )}
 
@@ -172,6 +181,8 @@ export default function App() {
                 onSelectPlanning={(planning) => setSelectedPlanning(planning)}
                 onGoToUpload={() => handleSelectTab('ADMIN')}
                 isAdmin={isAdmin}
+                contactEmail={profile.email}
+                onSubmitInquiry={submitInquiry}
               />
             )}
 
@@ -184,18 +195,21 @@ export default function App() {
                 photoCount={photos.length}
                 onSelectTab={handleSelectTab}
                 onGoToEditProfile={() => handleSelectTab('ADMIN')}
+                onSubmitInquiry={submitInquiry}
               />
             )}
 
             {currentTab === 'ADMIN' && (
               <AdminView
                 isAdmin={isAdmin}
+                isGoogleAdmin={isGoogleAdmin}
                 currentUserEmail={currentUser?.email}
                 photos={photos}
                 videos={videos}
                 plannings={plannings}
                 customCategories={customCategories}
                 profile={profile}
+                inquiries={inquiries}
                 onLoginGoogle={loginWithGoogle}
                 onLoginPasscode={loginWithPasscode}
                 onLogout={logout}
@@ -211,6 +225,8 @@ export default function App() {
                 onAddCustomCategory={addCustomCategory}
                 onRemoveCustomCategory={removeCustomCategory}
                 onUpdateProfile={updateProfile}
+                onUpdateInquiryStatus={updateInquiryStatus}
+                onDeleteInquiry={deleteInquiry}
                 onResetSamples={resetToSampleData}
               />
             )}

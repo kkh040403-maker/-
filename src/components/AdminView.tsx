@@ -1,5 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { PhotoItem, VideoItem, PlanningItem, CustomCategories, CategorySection, ProfileData, ProcessStep } from '../types';
+import {
+  PhotoItem,
+  VideoItem,
+  PlanningItem,
+  CustomCategories,
+  CategorySection,
+  ProfileData,
+  ProcessStep,
+  ProjectInquiry,
+  InquiryCategory,
+  InquiryStatus,
+} from '../types';
 import { uploadMediaFile } from '../lib/firebase';
 import {
   DEFAULT_PHOTO_CATEGORIES,
@@ -28,16 +39,19 @@ import {
   AlertCircle,
   Sparkles,
   ExternalLink,
+  Mail,
 } from 'lucide-react';
 
 interface AdminViewProps {
   isAdmin: boolean;
+  isGoogleAdmin?: boolean;
   currentUserEmail?: string | null;
   photos: PhotoItem[];
   videos: VideoItem[];
   plannings: PlanningItem[];
   customCategories: CustomCategories;
   profile: ProfileData;
+  inquiries: ProjectInquiry[];
   onLoginGoogle: () => Promise<any>;
   onLoginPasscode: (code: string) => boolean;
   onLogout: () => void;
@@ -53,6 +67,8 @@ interface AdminViewProps {
   onAddCustomCategory: (section: CategorySection, categoryName: string) => Promise<void>;
   onRemoveCustomCategory: (section: CategorySection, categoryName: string) => Promise<void>;
   onUpdateProfile: (profile: ProfileData) => Promise<void>;
+  onUpdateInquiryStatus: (id: string, status: InquiryStatus) => Promise<void>;
+  onDeleteInquiry: (id: string) => Promise<void>;
   onResetSamples: () => void;
 }
 
@@ -62,16 +78,19 @@ type AdminTab =
   | 'UPLOAD_PLANNING'
   | 'MANAGE_WORKS'
   | 'EDIT_ABOUT'
+  | 'INQUIRIES'
   | 'BACKUP';
 
 export const AdminView: React.FC<AdminViewProps> = ({
   isAdmin,
+  isGoogleAdmin = false,
   currentUserEmail,
   photos,
   videos,
   plannings,
   customCategories,
   profile,
+  inquiries,
   onLoginGoogle,
   onLoginPasscode,
   onLogout,
@@ -87,6 +106,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onAddCustomCategory,
   onRemoveCustomCategory,
   onUpdateProfile,
+  onUpdateInquiryStatus,
+  onDeleteInquiry,
   onResetSamples,
 }) => {
   const { language, t } = useLanguage();
@@ -96,6 +117,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   // Active Admin Tab
   const [activeTab, setActiveTab] = useState<AdminTab>('UPLOAD_PHOTO');
+  const [inquiryFilter, setInquiryFilter] = useState<'all' | InquiryCategory>('all');
+  const [googleAuthError, setGoogleAuthError] = useState('');
 
   // Merged dynamic category options (Defaults + Saved Custom Categories + Categories already used on items)
   const buildCategoryOptions = (
@@ -799,6 +822,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
           >
             <FileText className="h-3.5 w-3.5" />
             <span>{t.admin.tabAbout}</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('INQUIRIES')}
+            className={`flex items-center gap-2 rounded-xs px-4 py-2.5 text-xs font-mono-archive tracking-wider transition-all ${
+              activeTab === 'INQUIRIES'
+                ? 'bg-[#111111] text-white font-semibold'
+                : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]'
+            }`}
+          >
+            <Mail className="h-3.5 w-3.5" />
+            <span>
+              {t.admin.tabInquiries} ({inquiries.length})
+            </span>
           </button>
 
           <button
@@ -2204,6 +2241,206 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 소개글 정보 저장하기
               </button>
             </form>
+          </div>
+        )}
+
+        {/* TAB: RECEIVED INQUIRIES */}
+        {activeTab === 'INQUIRIES' && (
+          <div className="mt-8 space-y-6">
+            <div className="rounded-xs border border-[#E5E5E5] bg-[#FAFAFA] p-6 lg:p-8">
+              <div className="flex flex-col gap-4 border-b border-[#E5E5E5] pb-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-[#111111]">받은 프로젝트 문의</h2>
+                  <p className="mt-1 text-xs text-[#52525B]">
+                    영상, 기획, 사진, 소개 페이지에서 일반 방문자가 접수한 문의를 확인하고 관리합니다.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { key: 'all', label: '전체' },
+                      { key: 'video', label: '영상' },
+                      { key: 'planning', label: '기획' },
+                      { key: 'photo', label: '사진' },
+                    ] as const
+                  ).map((item) => {
+                    const count =
+                      item.key === 'all'
+                        ? inquiries.length
+                        : inquiries.filter((inq) => inq.category === item.key).length;
+                    const active = inquiryFilter === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setInquiryFilter(item.key)}
+                        className={`rounded-xs px-3 py-1.5 text-xs font-medium transition-colors ${
+                          active
+                            ? 'bg-[#111111] text-white'
+                            : 'bg-white border border-[#E4E4E7] text-[#52525B] hover:border-[#111111] hover:text-[#111111]'
+                        }`}
+                      >
+                        {item.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {!isGoogleAdmin && (
+                <div className="mt-5 flex flex-col gap-3 rounded-xs border border-[#E4E4E7] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-xs leading-relaxed text-[#52525B]">
+                    개인정보 보호를 위해 방문자 문의 내역은 관리자 Google 계정 인증 후 서버에서 실시간 동기화됩니다.
+                    {googleAuthError && (
+                      <span className="mt-1 block text-red-600">{googleAuthError}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setGoogleAuthError('');
+                      try {
+                        await onLoginGoogle();
+                        showFeedback('success', '관리자 Google 인증이 완료되어 문의 내역을 동기화합니다.');
+                      } catch {
+                        setGoogleAuthError('Google 인증 창이 취소되었거나 실패했습니다. 다시 시도해 주세요.');
+                      }
+                    }}
+                    className="shrink-0 border border-[#111111] bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#27272A]"
+                  >
+                    Google 인증으로 문의 불러오기
+                  </button>
+                </div>
+              )}
+
+              {(() => {
+                const filteredInquiries =
+                  inquiryFilter === 'all'
+                    ? inquiries
+                    : inquiries.filter((inq) => inq.category === inquiryFilter);
+
+                if (filteredInquiries.length === 0) {
+                  return (
+                    <div className="mt-8 rounded-xs border border-dashed border-[#D4D4D8] bg-white py-16 text-center">
+                      <Mail className="mx-auto h-8 w-8 text-[#A1A1AA]" />
+                      <p className="mt-3 text-sm font-semibold text-[#111111]">
+                        접수된 문의가 없습니다
+                      </p>
+                      <p className="mt-1 text-xs text-[#71717A]">
+                        방문자가 영상·기획·사진 또는 소개 페이지에서 문의를 남기면 이곳에 표시됩니다.
+                      </p>
+                    </div>
+                  );
+                }
+
+                const categoryLabelMap: Record<InquiryCategory, string> = {
+                  video: '영상 문의',
+                  planning: '기획 문의',
+                  photo: '사진 문의',
+                };
+                const sourceLabelMap: Record<string, string> = {
+                  video: '영상 페이지',
+                  planning: '기획 페이지',
+                  photo: '사진 페이지',
+                  about: '소개 페이지',
+                };
+                const statusLabelMap: Record<InquiryStatus, string> = {
+                  new: '새 문의',
+                  reviewed: '확인 완료',
+                  replied: '답변 완료',
+                };
+
+                return (
+                  <div className="mt-6 space-y-4">
+                    {filteredInquiries.map((inq) => (
+                      <div
+                        key={inq.id}
+                        className="rounded-xs border border-[#E4E4E7] bg-white p-5 sm:p-6"
+                      >
+                        <div className="flex flex-col gap-3 border-b border-[#F0F0F2] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="rounded bg-[#111111] px-2 py-0.5 font-semibold text-white">
+                              {categoryLabelMap[inq.category]}
+                            </span>
+                            <span className="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#52525B]">
+                              {sourceLabelMap[inq.sourcePage] || inq.sourcePage}
+                            </span>
+                            <span className="text-[#71717A] tabular-nums">
+                              {inq.createdAt.slice(0, 16).replace('T', ' ')}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={inq.status}
+                              onChange={async (e) => {
+                                const nextStatus = e.target.value as InquiryStatus;
+                                await onUpdateInquiryStatus(inq.id, nextStatus);
+                                showFeedback('success', `문의 상태가 "${statusLabelMap[nextStatus]}"(으)로 변경되었습니다.`);
+                              }}
+                              className="rounded-xs border border-[#D4D4D8] bg-white px-2.5 py-1 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                            >
+                              <option value="new">새 문의</option>
+                              <option value="reviewed">확인 완료</option>
+                              <option value="replied">답변 완료</option>
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (confirm(`"${inq.name}"님의 문의를 삭제하시겠습니까?`)) {
+                                  await onDeleteInquiry(inq.id);
+                                  showFeedback('success', '문의가 삭제되었습니다.');
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xs border border-red-200 bg-red-50 px-2.5 py-1 text-xs text-red-700 hover:bg-red-100"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>삭제</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-2 text-xs text-[#52525B] sm:grid-cols-2 lg:grid-cols-4">
+                          <div>
+                            <span className="text-[#71717A]">이름/소속: </span>
+                            <span className="font-semibold text-[#111111]">{inq.name}</span>
+                          </div>
+                          <div>
+                            <span className="text-[#71717A]">이메일: </span>
+                            <a
+                              href={`mailto:${inq.email}`}
+                              className="font-medium text-[#111111] underline underline-offset-2"
+                            >
+                              {inq.email}
+                            </a>
+                          </div>
+                          {inq.phone && (
+                            <div>
+                              <span className="text-[#71717A]">연락처: </span>
+                              <span className="text-[#111111]">{inq.phone}</span>
+                            </div>
+                          )}
+                          {(inq.timeline || inq.budget) && (
+                            <div>
+                              <span className="text-[#71717A]">일정/예산: </span>
+                              <span className="text-[#111111]">
+                                {[inq.timeline, inq.budget].filter(Boolean).join(' · ')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="mt-4 whitespace-pre-line border-t border-[#F0F0F2] pt-4 text-sm leading-relaxed text-[#27272A]">
+                          {inq.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         )}
 

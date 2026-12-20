@@ -108,6 +108,22 @@ service cloud.firestore {
              (!('updatedAt' in data) || (data.updatedAt is string));
     }
 
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['category', 'name', 'email', 'message', 'status', 'sourcePage', 'createdAt']) &&
+             data.keys().hasOnly(['category', 'name', 'email', 'phone', 'timeline', 'budget', 'message', 'status', 'sourcePage', 'createdAt', 'updatedAt']) &&
+             data.category in ['video', 'planning', 'photo'] &&
+             data.sourcePage in ['video', 'planning', 'photo', 'about'] &&
+             data.status == 'new' &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 60)) &&
+             (!('timeline' in data) || (data.timeline is string && data.timeline.size() <= 80)) &&
+             (!('budget' in data) || (data.budget is string && data.budget.size() <= 80)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 50));
+    }
+
     // Photo works collection
     match /photos/{photoId} {
       allow read: if true;
@@ -140,6 +156,17 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isValidCategories(incoming());
       allow delete: if true;
+    }
+
+    // Public project inquiries (create allowed for visitors; read/update/delete strictly admin-only for PII protection)
+    match /inquiries/{inquiryId} {
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming());
+      allow read: if isAdmin();
+      allow update: if isAdmin() && isValidId(inquiryId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                       incoming().status in ['new', 'reviewed', 'replied'] &&
+                       (!('updatedAt' in incoming()) || (incoming().updatedAt is string && incoming().updatedAt.size() <= 50));
+      allow delete: if isAdmin() && isValidId(inquiryId);
     }
 
     // Admin records

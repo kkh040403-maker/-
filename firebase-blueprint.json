@@ -106,6 +106,25 @@
         "grantedAt": { "type": "string", "format": "date-time", "description": "Timestamp of role grant" }
       },
       "required": ["email"]
+    },
+    "Inquiry": {
+      "title": "Project Inquiry",
+      "description": "A project inquiry submitted by a public visitor from the Video, Planning, Photo, or About page.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["video", "planning", "photo"], "maxLength": 20, "description": "Selected project inquiry category" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Sender name or organization" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "description": "Sender reply email address" },
+        "phone": { "type": "string", "maxLength": 60, "description": "Optional phone number or messenger ID" },
+        "timeline": { "type": "string", "maxLength": 80, "description": "Optional desired project schedule" },
+        "budget": { "type": "string", "maxLength": 80, "description": "Optional estimated budget range" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000, "description": "Detailed project inquiry description" },
+        "status": { "type": "string", "enum": ["new", "reviewed", "replied"], "maxLength": 20, "description": "Admin review status" },
+        "sourcePage": { "type": "string", "enum": ["video", "planning", "photo", "about"], "maxLength": 20, "description": "Page where the inquiry originated" },
+        "createdAt": { "type": "string", "maxLength": 50, "format": "date-time", "description": "Timestamp of inquiry submission" },
+        "updatedAt": { "type": "string", "maxLength": 50, "format": "date-time", "description": "Timestamp of last status update" }
+      },
+      "required": ["category", "name", "email", "message", "status", "sourcePage", "createdAt"]
     }
   },
   "firestore": {
@@ -132,6 +151,10 @@
     "/admins/{adminId}": {
       "schema": "Admin",
       "description": "Collection of administrative users allowed to modify the archive."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "Collection of public visitor project inquiries with admin-only read access to protect sender PII."
     }
   }
 }

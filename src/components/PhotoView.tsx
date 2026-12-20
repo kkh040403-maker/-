@@ -3,12 +3,16 @@ import { motion } from 'motion/react';
 import { PhotoItem } from '../types';
 import { useLanguage, getCategoryLabel } from '../lib/i18n';
 import { Filter, Eye, Camera, Plus, Minimize2, Maximize2 } from 'lucide-react';
+import { ProjectInquirySection, ProjectInquiryPayload } from './ProjectInquirySection';
+import { ProjectInquiry } from '../types';
 
 interface PhotoViewProps {
   photos: PhotoItem[];
   onSelectPhoto: (photo: PhotoItem) => void;
   onGoToUpload?: () => void;
   isAdmin?: boolean;
+  contactEmail?: string;
+  onSubmitInquiry?: (input: ProjectInquiryPayload) => Promise<ProjectInquiry>;
 }
 
 export const PhotoView: React.FC<PhotoViewProps> = ({
@@ -16,6 +20,8 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
   onSelectPhoto,
   onGoToUpload,
   isAdmin = false,
+  contactEmail,
+  onSubmitInquiry,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'fit' | 'fill'>('fit');
@@ -274,6 +280,16 @@ export const PhotoView: React.FC<PhotoViewProps> = ({
               </button>
             )}
           </div>
+        )}
+
+        {/* Photo Project Inquiry Section */}
+        {onSubmitInquiry && (
+          <ProjectInquirySection
+            defaultCategory="photo"
+            sourcePage="photo"
+            contactEmail={contactEmail}
+            onSubmitInquiry={onSubmitInquiry}
+          />
         )}
       </div>
     </div>

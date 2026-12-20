@@ -3,12 +3,16 @@ import { motion } from 'motion/react';
 import { PlanningItem } from '../types';
 import { useLanguage, getCategoryLabel } from '../lib/i18n';
 import { Filter, FileText, Plus, BookOpen } from 'lucide-react';
+import { ProjectInquirySection, ProjectInquiryPayload } from './ProjectInquirySection';
+import { ProjectInquiry } from '../types';
 
 interface PlanningViewProps {
   plannings: PlanningItem[];
   onSelectPlanning: (planning: PlanningItem) => void;
   onGoToUpload?: () => void;
   isAdmin?: boolean;
+  contactEmail?: string;
+  onSubmitInquiry?: (input: ProjectInquiryPayload) => Promise<ProjectInquiry>;
 }
 
 export const PlanningView: React.FC<PlanningViewProps> = ({
@@ -16,6 +20,8 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
   onSelectPlanning,
   onGoToUpload,
   isAdmin = false,
+  contactEmail,
+  onSubmitInquiry,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const { language, t } = useLanguage();
@@ -264,6 +270,16 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
               </button>
             ) : null}
           </div>
+        )}
+
+        {/* Planning Project Inquiry Section */}
+        {onSubmitInquiry && (
+          <ProjectInquirySection
+            defaultCategory="planning"
+            sourcePage="planning"
+            contactEmail={contactEmail}
+            onSubmitInquiry={onSubmitInquiry}
+          />
         )}
       </div>
     </div>

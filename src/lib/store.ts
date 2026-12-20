@@ -8,6 +8,9 @@ import {
   deleteDoc,
   updateDoc,
   onSnapshot,
+  query,
+  orderBy,
+  limit,
 } from 'firebase/firestore';
 import {
   signInWithPopup,
@@ -23,7 +26,18 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
-import { PhotoItem, VideoItem, PlanningItem, CustomCategories, CategorySection, ProfileData } from '../types';
+import {
+  PhotoItem,
+  VideoItem,
+  PlanningItem,
+  CustomCategories,
+  CategorySection,
+  ProfileData,
+  ProjectInquiry,
+  InquiryCategory,
+  InquirySourcePage,
+  InquiryStatus,
+} from '../types';
 import { INITIAL_PHOTOS, INITIAL_VIDEOS, INITIAL_PROFILE } from './initialData';
 
 const ADMIN_EMAIL = 'kkh040403@gmail.com';
@@ -32,6 +46,7 @@ const LOCAL_STORAGE_VIDEOS_KEY = 'dark_archive_videos_v1';
 const LOCAL_STORAGE_PLANNINGS_KEY = 'dark_archive_plannings_v1';
 const LOCAL_STORAGE_CATEGORIES_KEY = 'dark_archive_categories_v1';
 const LOCAL_STORAGE_PROFILE_KEY = 'dark_archive_profile_v1';
+const LOCAL_STORAGE_INQUIRIES_KEY = 'dark_archive_inquiries_v1';
 const LOCAL_STORAGE_ADMIN_SESSION_KEY = 'dark_archive_admin_session';
 
 export const DEFAULT_PHOTO_CATEGORIES = ['Architecture', 'Street', 'Portrait', 'Editorial', 'Landscape'];
@@ -137,6 +152,19 @@ export function useArchiveStore() {
     return INITIAL_PROFILE;
   });
 
+  const [inquiries, setInquiries] = useState<ProjectInquiry[]>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_INQUIRIES_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.warn('Inquiries read error:', e);
+    }
+    return [];
+  });
+
   const [loading, setLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'synced' | 'local' | 'syncing'>('local');
 
@@ -183,6 +211,15 @@ export function useArchiveStore() {
       localStorage.setItem(LOCAL_STORAGE_PROFILE_KEY, JSON.stringify(data));
     } catch (e) {
       console.warn('Local storage save error for profile:', e);
+    }
+  };
+
+  const persistInquiriesLocal = (data: ProjectInquiry[]) => {
+    setInquiries(data);
+    try {
+      localStorage.setItem(LOCAL_STORAGE_INQUIRIES_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Local storage save error for inquiries:', e);
     }
   };
 
@@ -359,6 +396,38 @@ export function useArchiveStore() {
       unsubscribeProfile();
     };
   }, []);
+
+  // Admin-only real-time Inquiries listener (runs only when signed in with verified admin Google account)
+  const isGoogleAdmin = Boolean(currentUser && currentUser.email === ADMIN_EMAIL);
+  useEffect(() => {
+    if (!db || !isGoogleAdmin) {
+      return;
+    }
+
+    const inquiryQuery = query(
+      collection(db, 'inquiries'),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+
+    const unsubscribeInquiries = onSnapshot(
+      inquiryQuery,
+      (snapshot) => {
+        const remoteList: ProjectInquiry[] = [];
+        snapshot.forEach((docSnap) => {
+          remoteList.push({ ...(docSnap.data() as Omit<ProjectInquiry, 'id'>), id: docSnap.id });
+        });
+        persistInquiriesLocal(remoteList);
+      },
+      (error) => {
+        console.warn('Real-time inquiries subscription notice:', error);
+      }
+    );
+
+    return () => {
+      unsubscribeInquiries();
+    };
+  }, [isGoogleAdmin]);
 
   // Auth Actions
   const loginWithGoogle = async () => {
@@ -656,6 +725,96 @@ export function useArchiveStore() {
     }
   };
 
+  // Public Project Inquiry Submission (callable by anyone without login)
+  const submitInquiry = async (input: {
+    category: InquiryCategory;
+    name: string;
+    email: string;
+    phone?: string;
+    timeline?: string;
+    budget?: string;
+    message: string;
+    sourcePage: InquirySourcePage;
+  }): Promise<ProjectInquiry> => {
+    const id = `inq_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const now = new Date().toISOString();
+
+    const name = input.name.trim().slice(0, 80);
+    const email = input.email.trim().slice(0, 150);
+    const message = input.message.trim().slice(0, 2000);
+    const phone = input.phone?.trim().slice(0, 60) || '';
+    const timeline = input.timeline?.trim().slice(0, 80) || '';
+    const budget = input.budget?.trim().slice(0, 80) || '';
+
+    // Strict payload matching firestore.rules isValidInquiry (no `id` inside doc body)
+    const firestorePayload: Record<string, string> = {
+      category: input.category,
+      name,
+      email,
+      message,
+      status: 'new',
+      sourcePage: input.sourcePage,
+      createdAt: now,
+    };
+    if (phone) firestorePayload.phone = phone;
+    if (timeline) firestorePayload.timeline = timeline;
+    if (budget) firestorePayload.budget = budget;
+
+    const record: ProjectInquiry = {
+      id,
+      category: input.category,
+      name,
+      email,
+      ...(phone ? { phone } : {}),
+      ...(timeline ? { timeline } : {}),
+      ...(budget ? { budget } : {}),
+      message,
+      status: 'new',
+      sourcePage: input.sourcePage,
+      createdAt: now,
+    };
+
+    if (db) {
+      try {
+        await setDoc(doc(db, 'inquiries', id), firestorePayload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `inquiries/${id}`);
+      }
+    }
+
+    persistInquiriesLocal([record, ...inquiries]);
+    return record;
+  };
+
+  const updateInquiryStatus = async (id: string, status: InquiryStatus) => {
+    const updatedAt = new Date().toISOString();
+    const updated = inquiries.map((item) =>
+      item.id === id ? { ...item, status, updatedAt } : item
+    );
+    persistInquiriesLocal(updated);
+
+    if (db && isGoogleAdmin) {
+      try {
+        await updateDoc(doc(db, 'inquiries', id), { status, updatedAt });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `inquiries/${id}`);
+      }
+    }
+  };
+
+  const deleteInquiry = async (id: string) => {
+    const updated = inquiries.filter((item) => item.id !== id);
+    persistInquiriesLocal(updated);
+
+    if (db && isGoogleAdmin) {
+      try {
+        await deleteDoc(doc(db, 'inquiries', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `inquiries/${id}`);
+      }
+    }
+  };
+
   // Reset to initial sample data (Only triggered when admin explicitly clicks manual reset in Admin Console)
   const resetToSampleData = async () => {
     persistPhotosLocal(INITIAL_PHOTOS);
@@ -680,11 +839,13 @@ export function useArchiveStore() {
   return {
     currentUser,
     isAdmin,
+    isGoogleAdmin,
     photos,
     videos,
     plannings,
     customCategories,
     profile,
+    inquiries,
     loading,
     syncStatus,
     loginWithGoogle,
@@ -702,6 +863,9 @@ export function useArchiveStore() {
     addCustomCategory,
     removeCustomCategory,
     updateProfile,
+    submitInquiry,
+    updateInquiryStatus,
+    deleteInquiry,
     resetToSampleData,
   };
 }

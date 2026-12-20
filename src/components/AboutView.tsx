@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { PageTab, ProfileData } from '../types';
+import { motion, AnimatePresence } from 'motion/react';
+import { PageTab, ProfileData, InquiryCategory, ProjectInquiry } from '../types';
 import { useLanguage } from '../lib/i18n';
 import { getSplitProfileParts } from '../lib/profileParts';
-import { Mail, MapPin, Copy, Check, Edit3, ArrowUpRight, ArrowRight } from 'lucide-react';
+import { Mail, MapPin, Copy, Check, Edit3, ArrowRight, ChevronDown, X } from 'lucide-react';
+import { ProjectInquirySection, ProjectInquiryPayload } from './ProjectInquirySection';
 
 interface AboutViewProps {
   profile: ProfileData;
@@ -13,6 +14,7 @@ interface AboutViewProps {
   photoCount?: number;
   onSelectTab?: (tab: PageTab) => void;
   onGoToEditProfile?: () => void;
+  onSubmitInquiry?: (input: ProjectInquiryPayload) => Promise<ProjectInquiry>;
 }
 
 export const AboutView: React.FC<AboutViewProps> = ({
@@ -23,8 +25,11 @@ export const AboutView: React.FC<AboutViewProps> = ({
   photoCount = 0,
   onSelectTab,
   onGoToEditProfile,
+  onSubmitInquiry,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [selectedInquiryCategory, setSelectedInquiryCategory] = useState<InquiryCategory | null>(null);
   const { t } = useLanguage();
   const { videoDisciplines, videoTools, photoDisciplines, photoTools } = getSplitProfileParts(profile);
 
@@ -419,15 +424,99 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 </button>
               </div>
 
-              <a
-                href={`mailto:${profile.email}`}
+              <button
+                type="button"
+                onClick={() => {
+                  setInquiryOpen((prev) => {
+                    const next = !prev;
+                    if (!next) setSelectedInquiryCategory(null);
+                    return next;
+                  });
+                }}
                 className="inline-flex items-center justify-center gap-2 border border-[#111111] bg-[#111111] px-6 py-3 text-xs font-semibold text-white transition-all hover:bg-[#27272A] whitespace-nowrap shrink-0"
               >
-                <span>{t.aboutView.sendEmail}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
+                <span>{inquiryOpen ? t.inquiry.closeSelector : t.inquiry.selectorBtn}</span>
+                {inquiryOpen ? (
+                  <X className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
             </div>
           </div>
+
+          {/* Expandable Category Picker & Public Inquiry Form */}
+          <AnimatePresence>
+            {inquiryOpen && onSubmitInquiry && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="mt-8 border-t border-[#E5E5E5] pt-8 space-y-6">
+                  <div>
+                    <h4 className="text-base font-bold tracking-tight text-[#111111]">
+                      {t.inquiry.chooseCategoryTitle}
+                    </h4>
+                    <p className="mt-1 text-xs text-[#52525B]">
+                      {t.inquiry.chooseCategoryDesc}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {(['video', 'planning', 'photo'] as InquiryCategory[]).map((cat, idx) => {
+                      const info = t.inquiry.categories[cat];
+                      const active = selectedInquiryCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setSelectedInquiryCategory(cat)}
+                          className={`group flex flex-col items-start border p-5 text-left transition-all ${
+                            active
+                              ? 'border-[#111111] bg-[#111111] text-white'
+                              : 'border-[#E4E4E7] bg-white text-[#111111] hover:border-[#111111]'
+                          }`}
+                        >
+                          <div className="flex w-full items-center justify-between">
+                            <span
+                              className={`text-xs font-medium tabular-nums ${
+                                active ? 'text-white/70' : 'text-[#71717A]'
+                              }`}
+                            >
+                              0{idx + 1}
+                            </span>
+                            {active && <Check className="h-4 w-4 text-white" />}
+                          </div>
+                          <div className="mt-3 text-base font-bold tracking-tight">
+                            {info.tag}
+                          </div>
+                          <p
+                            className={`mt-1.5 text-xs leading-relaxed ${
+                              active ? 'text-white/80' : 'text-[#52525B]'
+                            }`}
+                          >
+                            {info.shortDesc}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedInquiryCategory && (
+                    <ProjectInquirySection
+                      defaultCategory={selectedInquiryCategory}
+                      sourcePage="about"
+                      embedded
+                      onSubmitInquiry={onSubmitInquiry}
+                    />
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </section>
       </motion.div>
     </div>

@@ -3,12 +3,16 @@ import { motion } from 'motion/react';
 import { VideoItem } from '../types';
 import { useLanguage, getCategoryLabel } from '../lib/i18n';
 import { Filter, Play, Film, Plus } from 'lucide-react';
+import { ProjectInquirySection, ProjectInquiryPayload } from './ProjectInquirySection';
+import { ProjectInquiry } from '../types';
 
 interface VideoViewProps {
   videos: VideoItem[];
   onSelectVideo: (video: VideoItem) => void;
   onGoToUpload?: () => void;
   isAdmin?: boolean;
+  contactEmail?: string;
+  onSubmitInquiry?: (input: ProjectInquiryPayload) => Promise<ProjectInquiry>;
 }
 
 export const VideoView: React.FC<VideoViewProps> = ({
@@ -16,6 +20,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
   onSelectVideo,
   onGoToUpload,
   isAdmin = false,
+  contactEmail,
+  onSubmitInquiry,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const { language, t } = useLanguage();
@@ -227,6 +233,16 @@ export const VideoView: React.FC<VideoViewProps> = ({
               </button>
             )}
           </div>
+        )}
+
+        {/* Video Project Inquiry Section */}
+        {onSubmitInquiry && (
+          <ProjectInquirySection
+            defaultCategory="video"
+            sourcePage="video"
+            contactEmail={contactEmail}
+            onSubmitInquiry={onSubmitInquiry}
+          />
         )}
       </div>
     </div>

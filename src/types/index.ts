@@ -102,3 +102,22 @@ export interface ProfileData {
 
 export type PageTab = 'HOME' | 'PHOTO' | 'VIDEO' | 'PLANNING' | 'ABOUT' | 'ADMIN';
 export type Language = 'ko' | 'en';
+
+export type InquiryCategory = 'video' | 'planning' | 'photo';
+export type InquiryStatus = 'new' | 'reviewed' | 'replied';
+export type InquirySourcePage = 'video' | 'planning' | 'photo' | 'about';
+
+export interface ProjectInquiry {
+  id: string;
+  category: InquiryCategory;
+  name: string;
+  email: string;
+  phone?: string;
+  timeline?: string;
+  budget?: string;
+  message: string;
+  status: InquiryStatus;
+  sourcePage: InquirySourcePage;
+  createdAt: string;
+  updatedAt?: string;
+}
